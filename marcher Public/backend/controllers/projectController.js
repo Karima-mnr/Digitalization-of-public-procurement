@@ -1,9 +1,8 @@
 const Project = require("../models/Project");
 
-// CREATE project
 exports.createProject = async (req, res) => {
   try {
-    const { projectName, type, lots } = req.body;
+    const { projectName, type } = req.body;
 
     // التحقق من البيانات
     if (!projectName || !type) {
@@ -13,26 +12,18 @@ exports.createProject = async (req, res) => {
       });
     }
 
-    if (!lots || lots.length === 0) {
+    const validTypes = ["consultation", "bon_commande"];
+    if (!validTypes.includes(type)) {
       return res.status(400).json({
         status: "fail",
-        message: "يرجى إضافة على الأقل lot واحد"
+        message: "نوع المشروع غير صالح"
       });
     }
-
-    // حساب montant لكل عنصر
-    const processedLots = lots.map(lot => ({
-      ...lot,
-      items: lot.items.map(item => ({
-        ...item,
-        montant: item.quantity * item.price
-      }))
-    }));
 
     const projectData = {
       projectName,
       type,
-      lots: processedLots
+      lots: [] 
     };
 
     const project = await Project.create(projectData);
@@ -50,10 +41,9 @@ exports.createProject = async (req, res) => {
   }
 };
 
-// GET all projects
 exports.getProjects = async (req, res) => {
   try {
-    const projects = await Project.find();
+    const projects = await Project.find().sort({ createdAt: -1 });
     res.json({
       status: "success",
       data: { projects }
