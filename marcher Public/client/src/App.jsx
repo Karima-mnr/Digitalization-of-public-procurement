@@ -1,17 +1,12 @@
-// src/App.jsx - SIMPLE DIRECT IMPORTS
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
-// Import Dashboard directly
 import Dashboard from './admin/Dashboard.jsx';
 
-// Import ProjectsPage directly
 import ProjectsPage from './admin/Projects/ProjectsPage.jsx';
 
-// Import AnnoncePage directly
-import AnnoncePage from './admin/Annonce/AnnoncePage.jsx';
+import AnnoncePage from './admin/annonce/AnnoncePage.jsx';
 
-// Simple placeholder components
 const Fournisseurs = () => (
   <div className="min-h-screen bg-gray-100 p-8">
     <h1 className="text-3xl font-bold text-gray-900">Fournisseurs</h1>
@@ -39,7 +34,6 @@ function App() {
         <Route path="/admin/fournisseurs" element={<Fournisseurs />} />
         <Route path="/admin/offres" element={<Offres />} />
         
-        {/* 404 Page */}
         <Route path="*" element={
           <div className="min-h-screen flex items-center justify-center bg-gray-100">
             <div className="text-center">

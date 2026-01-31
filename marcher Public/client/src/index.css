@@ -2,9 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Better zoom/scale control */
 html {
-  font-size: 16px; /* Base font size */
+  font-size: 16px; 
 }
 
 body {
@@ -13,27 +12,23 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  zoom: 0.95; /* Slight zoom out for better clarity */
+  zoom: 0.95; 
 }
 
-/* Improve text rendering */
 h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
-/* Better focus styles */
 *:focus {
   outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
 
-/* Smooth scrolling */
 html {
   scroll-behavior: smooth;
 }
 
-/* Better image rendering */
 img {
   image-rendering: -webkit-optimize-contrast;
   image-rendering: crisp-edges;

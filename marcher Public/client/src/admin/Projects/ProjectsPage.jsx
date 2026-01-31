@@ -1,6 +1,7 @@
-// src/admin/Projects/ProjectsPage.jsx
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout.jsx';
+import api from '../../api/axios.js';
+
 import { 
   Plus, 
   Search, 
@@ -21,7 +22,8 @@ import {
   DollarSign,
   BarChart3,
   RefreshCw,
-  Package
+  Package,
+  AlertCircle
 } from 'lucide-react';
 import AddProjectModal from './components/AddProjectModal.jsx';
 import { mockProjects } from './mockData.js';
@@ -33,23 +35,21 @@ const ProjectsPage = () => {
   const [editingProject, setEditingProject] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [sortConfig, setSortConfig] = useState({ key: 'lastUpdated', direction: 'desc' });
   
-  // Professional Stats Calculation
   const totalProjects = projects.length;
   const announcedProjects = projects.filter(p => p.announced).length;
   const inProgressProjects = totalProjects - announcedProjects;
   const bonCommandeCount = projects.filter(p => p.type === 'bon commande').length;
   const consultationCount = projects.filter(p => p.type === 'consultation').length;
   
-  // Budget calculations
   const totalBudget = projects.reduce((sum, p) => sum + (p.budget || 0), 0);
   const avgBudget = totalProjects > 0 ? Math.round(totalBudget / totalProjects) : 0;
   const maxBudget = projects.length > 0 ? Math.max(...projects.map(p => p.budget || 0)) : 0;
   const minBudget = projects.length > 0 ? Math.min(...projects.map(p => p.budget || 0)) : 0;
 
-  // Recent activity (last 7 days)
   const recentProjects = projects.filter(p => {
     const projectDate = new Date(p.lastUpdated);
     const weekAgo = new Date();
@@ -57,7 +57,6 @@ const ProjectsPage = () => {
     return projectDate >= weekAgo;
   }).length;
 
-  // Filter projects
   const filteredProjects = projects.filter(project => {
     const matchesSearch = 
       project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -65,11 +64,13 @@ const ProjectsPage = () => {
       project.department?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesType = filterType === 'all' || project.type === filterType;
+    const matchesStatus = filterStatus === 'all' || 
+      (filterStatus === 'announced' && project.announced) ||
+      (filterStatus === 'in-progress' && !project.announced);
     
-    return matchesSearch && matchesType;
+    return matchesSearch && matchesType && matchesStatus;
   });
 
-  // Sort projects
   const sortedProjects = [...filteredProjects].sort((a, b) => {
     if (sortConfig.key === 'lastUpdated') {
       return sortConfig.direction === 'asc' 
@@ -89,7 +90,6 @@ const ProjectsPage = () => {
     return 0;
   });
 
-  // Format date professionally
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -106,7 +106,6 @@ const ProjectsPage = () => {
     });
   };
 
-  // Handle sorting
   const handleSort = (key) => {
     setSortConfig(current => ({
       key,
@@ -114,26 +113,54 @@ const ProjectsPage = () => {
     }));
   };
 
-  // Handle project operations
-  const handleSubmitProject = (projectData) => {
-    const newProject = {
-      ...projectData,
-      id: editingProject ? editingProject.id : Math.max(...projects.map(p => p.id), 0) + 1,
-      code: editingProject ? editingProject.code : `PRJ-${new Date().getFullYear()}-${String(Math.max(...projects.map(p => p.id), 0) + 1).padStart(3, '0')}`,
-      lastUpdated: new Date().toISOString().split('T')[0],
-      budget: Math.floor(Math.random() * 200000) + 50000, // Mock budget
-      department: ['Computer Science', 'Engineering', 'Business', 'Medicine', 'Arts'][Math.floor(Math.random() * 5)],
-      manager: ['Dr. Smith', 'Prof. Johnson', 'Dr. Williams', 'Prof. Brown'][Math.floor(Math.random() * 4)]
-    };
-
-    if (editingProject) {
-      setProjects(prev => prev.map(p => p.id === editingProject.id ? newProject : p));
-    } else {
-      setProjects(prev => [newProject, ...prev]);
+   const handleSubmitProject = async (projectData) => {
+    try {
+        console.log('Project submitted:', projectData);
+        
+        setProjects(prev => [projectData, ...prev]);
+        
+        setShowAddModal(false);
+        setEditingProject(null);
+    } catch (error) {
+        console.error('Error in handleSubmitProject:', error);
     }
+   };
+
+const fetchProjectsFromBackend = async () => {
+  try {
+    setLoading(true);
+    console.log('Fetching projects from backend...');
     
-    setShowAddModal(false);
-    setEditingProject(null);
+    const response = await api.get('/projects');
+    console.log('Backend response:', response.data);
+    
+    if (response.data.status === "success") {
+      const formattedProjects = response.data.data.projects.map(project => ({
+        id: project._id,
+        name: project.projectName,
+        type: project.type,
+        code: `PRJ-${new Date(project.createdAt).getFullYear()}-${project._id.slice(-4)}`,
+        lastUpdated: project.updatedAt,
+        budget: 0, 
+        department: "General",
+        manager: "Admin",
+        announced: false 
+      }));
+      
+      setProjects(formattedProjects);
+    }
+  } catch (error) {
+    console.error('Error fetching from backend:', error);
+    console.log('Using mock data as fallback');
+    setProjects(mockProjects);
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const handleEditProject = (project) => {
+    setEditingProject(project);
+    setShowAddModal(true);
   };
 
   const handleDeleteProject = (project) => {
@@ -152,7 +179,7 @@ const ProjectsPage = () => {
       Type: ${project.type}
       Status: ${project.announced ? 'Announced' : 'In Progress'}
       Last Updated: ${formatDate(project.lastUpdated)}
-      Budget: €${project.budget?.toLocaleString()}
+      Budget: ${formatCurrency(project.budget)}
       Department: ${project.department}
       Manager: ${project.manager}
       
@@ -161,14 +188,15 @@ const ProjectsPage = () => {
     alert(details);
   };
 
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSearchTerm('');
-      setFilterType('all');
-    }, 300);
-  };
+const handleRefresh = () => {
+  fetchProjectsFromBackend();
+  setSearchTerm('');
+  setFilterType('all');
+  setFilterStatus('all');
+};
+useEffect(() => {
+  fetchProjectsFromBackend();
+}, []);
 
   const handleSelectAll = () => {
     if (selectedProjects.length === sortedProjects.length) {
@@ -186,20 +214,29 @@ const ProjectsPage = () => {
     );
   };
 
-  // Format currency
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'EUR',
+    if (amount === 0 || amount === null || amount === undefined) return '0 DA';
+    
+    return new Intl.NumberFormat('fr-DZ', {
+      style: 'decimal',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
-    }).format(amount);
+    }).format(amount) + ' DA';
+  };
+
+  const formatStatNumber = (num) => {
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M';
+    }
+    if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K';
+    }
+    return num.toString();
   };
 
   return (
     <Layout>
       <div className="max-w-[1800px] mx-auto px-4 py-4">
-        {/* Header with Professional Stats */}
         <div className="mb-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-4">
             <div>
@@ -224,7 +261,7 @@ const ProjectsPage = () => {
                   setEditingProject(null);
                   setShowAddModal(true);
                 }}
-                className="px-4 py-1.5 bg-blue-600 text-white text-sm font-bold rounded-3xl shadow-lg hover:bg-blue-700 transition-colors flex items-center "
+                className="px-4 py-1.5 bg-blue-600 text-white text-sm font-bold rounded-3xl shadow-lg hover:bg-blue-700 transition-colors flex items-center"
               >
                 <Plus size={16} className="mr-1.5" />
                 New Project
@@ -232,8 +269,7 @@ const ProjectsPage = () => {
             </div>
           </div>
 
-          {/* Professional Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-lg">
               <div className="flex items-center mb-2">
                 <div className="p-1.5 bg-blue-50 rounded mr-2">
@@ -250,10 +286,10 @@ const ProjectsPage = () => {
                 <div className="p-1.5 bg-green-50 rounded mr-2">
                   <CheckCircle className="text-green-600" size={16} />
                 </div>
-                <span className="text-xs font-medium text-gray-500">ACTIVE</span>
+                <span className="text-xs font-medium text-gray-500">ANNOUNCED</span>
               </div>
               <div className="text-lg font-bold text-green-700">{announcedProjects}</div>
-              <div className="text-xs text-gray-400 mt-1">Announced</div>
+              <div className="text-xs text-gray-400 mt-1">Active Projects</div>
             </div>
 
             <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-lg">
@@ -261,10 +297,10 @@ const ProjectsPage = () => {
                 <div className="p-1.5 bg-amber-50 rounded mr-2">
                   <Clock className="text-amber-600" size={16} />
                 </div>
-                <span className="text-xs font-medium text-gray-500">PENDING</span>
+                <span className="text-xs font-medium text-gray-500">IN PROGRESS</span>
               </div>
               <div className="text-lg font-bold text-amber-700">{inProgressProjects}</div>
-              <div className="text-xs text-gray-400 mt-1">In Progress</div>
+              <div className="text-xs text-gray-400 mt-1">Pending Review</div>
             </div>
 
             <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-lg">
@@ -272,16 +308,15 @@ const ProjectsPage = () => {
                 <div className="p-1.5 bg-blue-50 rounded mr-2">
                   <DollarSign className="text-blue-600" size={16} />
                 </div>
-                <span className="text-xs font-medium text-gray-500">BUDGET</span>
+                <span className="text-xs font-medium text-gray-500">TOTAL BUDGET</span>
               </div>
-              <div className="text-lg font-bold text-gray-900">{formatCurrency(totalBudget)}</div>
-              <div className="text-xs text-gray-400 mt-1">Total</div>
+              <div className="text-lg font-bold text-gray-900">{formatStatNumber(totalBudget)} DA</div>
+              <div className="text-xs text-gray-400 mt-1">Algerian Dinar</div>
             </div>
-
           </div>
 
           {/* Summary Bar */}
-          <div className="bg-gray-50 p-2 rounded-xl border border-gray-200 mb-4 ">
+          <div className="bg-gray-50 p-2 rounded-xl border border-gray-200 mb-4">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center space-x-4">
                 <div className="flex items-center">
@@ -302,31 +337,46 @@ const ProjectsPage = () => {
 
         {/* Search and Filter Bar */}
         <div className="bg-white rounded-xl border border-gray-200 p-3 mb-4 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex flex-col md:flex-row md:items-center gap-3">
             <div className="flex-1">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                 <input
                   type="text"
-                  placeholder="Search projects by name, code, or department..."
+                  placeholder="Search projects by name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+                  className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
                 />
               </div>
             </div>
             
-            <div className="flex items-center space-x-2">
-              <Filter className="text-gray-400" size={14} />
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
-              >
-                <option value="all">All Types</option>
-                <option value="bon commande">Bon Commande</option>
-                <option value="consultation">Consultation</option>
-              </select>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="flex items-center space-x-2">
+                <Filter className="text-gray-400" size={14} />
+                <select
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm w-full sm:w-auto"
+                >
+                  <option value="all">All Types</option>
+                  <option value="bon commande">Bon Commande</option>
+                  <option value="consultation">Consultation</option>
+                </select>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <AlertCircle className="text-gray-400" size={14} />
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm w-full sm:w-auto"
+                >
+                  <option value="all">All Status</option>
+                  <option value="announced">Announced</option>
+                  <option value="in-progress">In Progress</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -337,14 +387,7 @@ const ProjectsPage = () => {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="w-10 px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedProjects.length === sortedProjects.length && sortedProjects.length > 0}
-                      onChange={handleSelectAll}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                  </th>
+
                   <th 
                     className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('name')}
@@ -359,15 +402,12 @@ const ProjectsPage = () => {
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Type
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Department
-                  </th>
                   <th 
                     className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('budget')}
                   >
                     <div className="flex items-center">
-                      Budget
+                      Budget (DA)
                       {sortConfig.key === 'budget' && (
                         <ChevronDown className={`ml-1 ${sortConfig.direction === 'desc' ? 'rotate-0' : 'rotate-180'}`} size={12} />
                       )}
@@ -406,7 +446,7 @@ const ProjectsPage = () => {
                       <FileText className="mx-auto text-gray-300" size={32} />
                       <h3 className="mt-3 text-sm font-semibold text-gray-700">No projects found</h3>
                       <p className="text-gray-500 text-xs mt-1">
-                        {searchTerm || filterType !== 'all' 
+                        {searchTerm || filterType !== 'all' || filterStatus !== 'all'
                           ? 'Try adjusting your search criteria' 
                           : 'Create your first project to get started'}
                       </p>
@@ -419,14 +459,6 @@ const ProjectsPage = () => {
                       className={`hover:bg-gray-50 transition-colors ${selectedProjects.includes(project.id) ? 'bg-blue-50' : ''}`}
                     >
                       <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedProjects.includes(project.id)}
-                          onChange={() => handleSelectProject(project.id)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
                         <div>
                           <div className="font-medium text-gray-900 text-sm">{project.name}</div>
                           <div className="text-xs text-gray-500 flex items-center mt-0.5">
@@ -436,7 +468,7 @@ const ProjectsPage = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-medium ${
                           project.type === 'consultation' 
                             ? 'bg-purple-100 text-purple-800 border border-purple-200' 
                             : 'bg-blue-100 text-blue-800 border border-blue-200'
@@ -445,10 +477,10 @@ const ProjectsPage = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="text-sm text-gray-900">{project.department}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-medium">{formatCurrency(project.budget)}</div>
+                        <div className="text-sm font-medium text-gray-900">{formatCurrency(project.budget)}</div>
+                        <div className="text-xs text-gray-500">
+                          {project.budget > 100000 ? 'High Budget' : 'Standard Budget'}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center">
@@ -502,10 +534,15 @@ const ProjectsPage = () => {
 
           {/* Table Footer */}
           <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-xs text-gray-500">
                 {selectedProjects.length > 0 ? (
-                  <span className="font-medium text-gray-900">{selectedProjects.length} selected</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-medium text-gray-900">{selectedProjects.length} selected</span>
+                    <button className="text-xs text-red-600 hover:text-red-700">
+                      Delete Selected
+                    </button>
+                  </div>
                 ) : (
                   <span>{filteredProjects.length} projects</span>
                 )}
@@ -523,7 +560,7 @@ const ProjectsPage = () => {
           </div>
         </div>
 
-        {/* Add/Edit Project Modal (Top Position) */}
+        {/* Add/Edit Project Modal */}
         <AddProjectModal
           isOpen={showAddModal}
           onClose={() => {

@@ -88,7 +88,7 @@ const SideBar = () => {
               <img 
                 src={fullLogo} 
                 alt="University Full Logo" 
-                className="h-10 w-auto max-w-[200px] object-contain"
+                className="h-14 w-auto max-w-[300px] object-contain"
                 onError={(e) => {
                   e.target.style.display = 'none';
                   e.target.parentElement.innerHTML = `

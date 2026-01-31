@@ -1,4 +1,3 @@
-// src/admin/Projects/components/ProjectCard.jsx
 import React from 'react';
 import { 
   Calendar,
