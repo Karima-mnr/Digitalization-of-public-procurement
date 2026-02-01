@@ -7,6 +7,13 @@ import Dashboard from './admin/Dashboard.jsx';
 import ProjectsPage from './admin/Projects/ProjectsPage.jsx';
 
 import AnnoncePage from './admin/annonce/AnnoncePage.jsx';
+import LandingPage from './landingPage/index.jsx';
+import Login from './landingPage/login.jsx';
+import Register from './landingPage/register.jsx';
+import VendorDashboard from './suppliers/index.jsx';
+import Projects from './suppliers/project/project.jsx';
+import MyQuotes from './suppliers/project/myQuotes.jsx';
+import VendorLayout from './suppliers/commpenent/VendorLayout.jsx';
 
 const Fournisseurs = () => (
   <div className="min-h-screen bg-gray-100 p-8">
@@ -28,7 +35,18 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Navigate to="/admin" replace />} />
+       
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+       
+        {/* ✅ SUPPLIER ROUTES */}
+        <Route path="/supplier" element={<VendorLayout />}>
+          <Route index element={<VendorDashboard />} />
+          <Route path="projects" element={<Projects />} />
+          <Route path="quotes" element={<MyQuotes />} />
+        </Route>
+
         <Route path="/admin" element={<Dashboard />} />
         <Route path="/admin/projects" element={<ProjectsPage />} />
         <Route path="/admin/projects/:id" element={<ProjectDetailsPage />} />
