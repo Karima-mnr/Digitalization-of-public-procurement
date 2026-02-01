@@ -6,6 +6,7 @@ require("dotenv").config();
 const projectRoutes = require("./routes/projectRoutes");
 const vendorRoutes = require("./routes/vendorRoutes");
 const authRoutes = require("./routes/auth-route");
+const memberRoutes = require("./routes/memberRoutes");
 
 const app = express();
 
@@ -24,6 +25,7 @@ mongoose
 app.use("/api/projects", projectRoutes);
 app.use("/api/vendor", vendorRoutes);
 app.use("/api/auth", authRoutes); // Changed from "/api" to "/api/auth" for clarity
+app.use("/api/members", memberRoutes);
 
 // ⭐ ROOT ROUTE
 app.get("/", (req, res) => {
@@ -33,7 +35,8 @@ app.get("/", (req, res) => {
     endpoints: {
       auth: "/api/auth",
       projects: "/api/projects",
-      vendor: "/api/vendor"
+      vendor: "/api/vendor",
+      members: "/api/members"
     }
   });
 });

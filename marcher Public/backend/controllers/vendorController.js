@@ -2,68 +2,63 @@ const Project = require("../models/Project");
 const Quote = require("../models/Quote");
 
 // Get all projects for vendor view (without admin prices)
-exports.getProjectsForVendor = async (req, res) => {
+exports.getVendorProjects = async (req, res) => {
   try {
-    const projects = await Project.find({}).select("projectName type lots createdAt");
-    
-    // Remove price information from lots/items for vendor view
-    const vendorProjects = projects.map(project => {
-      const projectObj = project.toObject();
-      projectObj.lots = projectObj.lots.map(lot => ({
-        lotId: lot.lotId,
-        lotName: lot.lotName,
-        announced: lot.announced,
-        projectDeadline: lot.projectDeadline,
-        warrantyDuration: lot.warrantyDuration,
-        items: lot.items.map(item => ({
-          numLot: item.numLot,
-          designation: item.designation,
-          description: item.description,
-          quantity: item.quantity,
-          unite: item.unite
-          // NOTE: prixUnitaire and montant NOT included - vendors should not see admin prices
-        }))
-      }));
-      return projectObj;
+    // Fetch only published consultation projects
+    const projects = await Project.find({
+      type: 'consultation',
+      status: 'published'
+    }).sort({ createdAt: -1 });
+
+    console.log(`Found ${projects.length} published consultation projects`);
+
+    res.json(projects);
+  } catch (err) {
+    console.error("Error fetching vendor projects:", err);
+    res.status(500).json({
+      status: "fail",
+      message: err.message
     });
-    
-    res.json(vendorProjects);
-  } catch (error) {
-    console.error("❌ Error fetching projects for vendor:", error);
-    res.status(500).json({ error: "Failed to fetch projects" });
   }
 };
 
-// Get specific project details for vendor (without prices)
-exports.getProjectDetailsForVendor = async (req, res) => {
+// GET single project details for vendor
+exports.getVendorProjectById = async (req, res) => {
   try {
-    const { projectId } = req.params;
-    const project = await Project.findById(projectId);
+    const project = await Project.findOne({
+      _id: req.params.id,
+      type: 'consultation',
+      status: 'published'
+    });
     
     if (!project) {
-      return res.status(404).json({ error: "Project not found" });
+      return res.status(404).json({
+        status: "fail",
+        message: "Project not found or not available"
+      });
+    }
+
+    res.json({
+      status: "success",
+      data: { project }
+    });
+  } catch (err) {
+    console.error("Error fetching vendor project:", err);
+    
+    if (err.kind === 'ObjectId') {
+      return res.status(404).json({
+        status: "fail",
+        message: "Project not found"
+      });
     }
     
-    const projectObj = project.toObject();
-    projectObj.lots = projectObj.lots.map(lot => ({
-      lotId: lot.lotId,
-      lotName: lot.lotName,
-      announced: lot.announced,
-      items: lot.items.map(item => ({
-        numLot: item.numLot,
-        designation: item.designation,
-        description: item.description,
-        quantity: item.quantity,
-        unite: item.unite
-      }))
-    }));
-    
-    res.json(projectObj);
-  } catch (error) {
-    console.error("❌ Error fetching project details:", error);
-    res.status(500).json({ error: "Failed to fetch project details" });
+    res.status(500).json({
+      status: "fail",
+      message: err.message
+    });
   }
 };
+
 
 // ✅ FIXED: Submit vendor quote - now accepts frontend data structure
 exports.submitVendorQuote = async (req, res) => {
