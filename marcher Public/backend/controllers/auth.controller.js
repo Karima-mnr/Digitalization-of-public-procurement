@@ -24,7 +24,7 @@ exports.register = async (req, res) => {
       email,
       password: hashedPassword,
       name_commerceRegister,
-      role: role || "pending"
+      role: role || "vendor"
     });
 
     const token = jwt.sign(

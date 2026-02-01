@@ -7,9 +7,17 @@ router.get("/projects", vendorController.getProjectsForVendor);
 router.get("/projects/:projectId", vendorController.getProjectDetailsForVendor);
 router.post("/quote", vendorController.submitVendorQuote);
 
-// Admin routes to review quotes
+// Vendor quote management
 router.get("/quotes", vendorController.getVendorQuotes);
 router.get("/quotes/:quoteId", vendorController.getVendorQuoteDetail);
+
+// ✅ Update vendor information only
+router.put("/quotes/:quoteId/vendor-info", vendorController.updateVendorInfo);
+
+// ✅ NEW: Update entire quote (all fields)
+router.put("/quotes/:quoteId", vendorController.updateFullQuote);
+
+// Admin routes to review quotes
 router.put("/quotes/:quoteId/status", vendorController.updateQuoteStatus);
 
 module.exports = router;
