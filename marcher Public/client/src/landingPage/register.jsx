@@ -41,7 +41,7 @@ export default function Register() {
   }
 
   try {
-    const response = await axios.post(`${import.meta.env.VITE_API_URL}/register`, {
+    const response = await axios.post(`${import.meta.env.VITE_API_URL}/auth/register`, {
       ...formData,
       role: "vendor", // ensure vendor role
     });

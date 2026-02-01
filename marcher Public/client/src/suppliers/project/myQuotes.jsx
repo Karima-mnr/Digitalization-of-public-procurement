@@ -21,12 +21,151 @@ import {
   AlertCircle
 } from 'lucide-react';
 
+// دالة لتحويل الأرقام إلى كلمات بالعربية
+const numberToArabicWords = (num) => {
+  if (num === 0) return 'صفر';
+
+  const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+  const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  const hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثماانمائة', 'تسعمائة'];
+  const teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+
+  const convertLessThanThousand = (n) => {
+    if (n === 0) return '';
+    
+    let result = '';
+    
+    const hundredsDigit = Math.floor(n / 100);
+    if (hundredsDigit > 0) {
+      result += hundreds[hundredsDigit];
+      n %= 100;
+      if (n > 0) result += ' و';
+    }
+    
+    if (n >= 10 && n < 20) {
+      result += teens[n - 10];
+    } else {
+      const tensDigit = Math.floor(n / 10);
+      const onesDigit = n % 10;
+      
+      if (tensDigit > 0) {
+        result += tens[tensDigit];
+        if (onesDigit > 0) result += ' و';
+      }
+      
+      if (onesDigit > 0) {
+        result += ones[onesDigit];
+      }
+    }
+    
+    return result;
+  };
+
+  const convertThousands = (n) => {
+    const thousands = Math.floor(n / 1000);
+    const remainder = n % 1000;
+    
+    let result = '';
+    
+    if (thousands > 0) {
+      if (thousands === 1) {
+        result = 'ألف';
+      } else if (thousands === 2) {
+        result = 'ألفان';
+      } else if (thousands >= 3 && thousands <= 10) {
+        result = convertLessThanThousand(thousands) + ' آلاف';
+      } else if (thousands >= 11 && thousands <= 99) {
+        result = convertLessThanThousand(thousands) + ' ألفا';
+      } else {
+        result = convertLessThanThousand(thousands) + ' ألف';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertLessThanThousand(remainder);
+      }
+    } else {
+      result = convertLessThanThousand(remainder);
+    }
+    
+    return result;
+  };
+
+  const convertMillions = (n) => {
+    const millions = Math.floor(n / 1000000);
+    const remainder = n % 1000000;
+    
+    let result = '';
+    
+    if (millions > 0) {
+      if (millions === 1) {
+        result = 'مليون';
+      } else if (millions === 2) {
+        result = 'مليونان';
+      } else if (millions >= 3 && millions <= 10) {
+        result = convertLessThanThousand(millions) + ' ملايين';
+      } else {
+        result = convertLessThanThousand(millions) + ' مليون';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertThousands(remainder);
+      }
+    } else {
+      result = convertThousands(remainder);
+    }
+    
+    return result;
+  };
+
+  const convertBillions = (n) => {
+    const billions = Math.floor(n / 1000000000);
+    const remainder = n % 1000000000;
+    
+    let result = '';
+    
+    if (billions > 0) {
+      if (billions === 1) {
+        result = 'مليار';
+      } else if (billions === 2) {
+        result = 'ملياران';
+      } else if (billions >= 3 && billions <= 10) {
+        result = convertLessThanThousand(billions) + ' مليارات';
+      } else {
+        result = convertLessThanThousand(billions) + ' مليار';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertMillions(remainder);
+      }
+    } else {
+      result = convertMillions(remainder);
+    }
+    
+    return result;
+  };
+
+  const integerPart = Math.floor(num);
+  let words = convertBillions(integerPart);
+  
+  const decimalPart = Math.round((num - integerPart) * 100);
+  if (decimalPart > 0) {
+    words += ' دينار جزائري';
+    words += ' و' + convertLessThanThousand(decimalPart);
+    words += ' سنتيم';
+  } else {
+    words += ' دينار جزائري';
+  }
+  
+  return words;
+};
+
 const MyQuotes = () => {
   const [loading, setLoading] = useState(false);
   const [quotes, setQuotes] = useState([]);
   const [selectedQuote, setSelectedQuote] = useState(null);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
+  const [currentUserPhone, setCurrentUserPhone] = useState('');
   
   // ✅ EDIT MODE STATE
   const [isEditing, setIsEditing] = useState(false);
@@ -34,6 +173,17 @@ const MyQuotes = () => {
 
   useEffect(() => {
     fetchMyQuotes();
+    // fetch current user phone for fallback display
+    const token = localStorage.getItem('token');
+    if (token) {
+      api.get('/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => {
+          setCurrentUserPhone(res.data.phoneNumber || '');
+        })
+        .catch(err => {
+          console.debug('Could not fetch current user phone:', err?.response?.data || err.message);
+        });
+    }
   }, []);
 
   const fetchMyQuotes = async () => {
@@ -41,7 +191,36 @@ const MyQuotes = () => {
     try {
       const response = await api.get('/vendor/quotes');
       console.log('📥 Quotes received:', response.data);
-      setQuotes(response.data);
+
+      // determine current vendor id/email from token or localStorage
+      const token = localStorage.getItem('token');
+      const getUserFromToken = () => {
+        try {
+          if (!token) return {};
+          const parts = token.split('.');
+          if (parts.length < 2) return {};
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          return {
+            id: payload.id || payload._id || payload.sub || null,
+            email: payload.email || localStorage.getItem('email') || '',
+          };
+        } catch (e) {
+          return { email: localStorage.getItem('email') || '' };
+        }
+      };
+
+      const currentUser = getUserFromToken();
+
+      // If backend already returns only vendor's quotes then this filter is harmless.
+      const data = Array.isArray(response.data) ? response.data : (response.data.data || response.data.quotes || []);
+      const filtered = data.filter(q => {
+        if (!q) return false;
+        // Compare vendorId or vendorEmail fallbacks
+        if (currentUser.id && q.vendorId) return String(q.vendorId) === String(currentUser.id);
+        return String(q.vendorEmail || '').toLowerCase() === String(currentUser.email || '').toLowerCase();
+      });
+
+      setQuotes(filtered);
     } catch (err) {
       console.error('Error fetching quotes:', err);
       showMessage('Error loading quotes', 'error');
@@ -264,6 +443,7 @@ const MyQuotes = () => {
   if (selectedQuote) {
     const displayQuote = isEditing ? editedQuote : selectedQuote;
     const canEdit = selectedQuote.status === 'pending';
+    const totalAmount = calculateQuoteTotal(displayQuote.items);
 
     return (
       <div className="min-h-screen bg-gray-50 p-6">
@@ -421,7 +601,7 @@ const MyQuotes = () => {
                       />
                     ) : (
                       <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900">
-                        {displayQuote.vendorPhone || 'N/A'}
+                        {displayQuote.vendorPhone || currentUserPhone || localStorage.getItem('phoneNumber') || 'N/A'}
                       </div>
                     )}
                   </div>
@@ -573,16 +753,38 @@ const MyQuotes = () => {
                   </table>
                 </div>
 
-                {/* Grand Total */}
-                <div className="mt-6 flex justify-end">
-                  <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-10 py-5 rounded-xl shadow-xl">
-                    <div className="flex items-center gap-6">
-                      <span className="text-lg font-semibold">GRAND TOTAL:</span>
-                      <span className="text-3xl font-bold">
-                        {calculateQuoteTotal(displayQuote.items).toFixed(2)} DZD
-                      </span>
+                {/* Grand Total with Arabic Words */}
+                <div className="mt-6 space-y-3">
+                  {/* Total in Numbers */}
+                  <div className="flex justify-end">
+                    <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-10 py-5 rounded-xl shadow-xl">
+                      <div className="flex items-center gap-6">
+                        <span className="text-lg font-semibold">GRAND TOTAL:</span>
+                        <span className="text-3xl font-bold">
+                          {totalAmount.toFixed(2)} DZD
+                        </span>
+                      </div>
                     </div>
                   </div>
+
+                  {/* Total in Arabic Words */}
+                  {totalAmount > 0 && (
+                    <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6 border-2 border-green-200 shadow-lg">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-1">
+                          <svg className="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-gray-900 mb-2">المبلغ الإجمالي بالحروف:</p>
+                          <p className="text-lg font-bold text-green-800 leading-relaxed" style={{ direction: 'rtl', textAlign: 'right' }}>
+                            {numberToArabicWords(totalAmount)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

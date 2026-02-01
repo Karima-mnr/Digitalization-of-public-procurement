@@ -46,10 +46,10 @@ const SideBar = () => {
       path: '/admin/projects' 
     },
     { 
-      id: 'annonce', 
+      id: 'Membre Commission', 
       icon: <PlusCircle size={22} />, 
-      label: 'Annonce', 
-      path: '/admin/annonce' 
+      label: 'Membre Commission', 
+      path: '/admin/membre-commission' 
     },
     { 
       id: 'fournisseurs', 

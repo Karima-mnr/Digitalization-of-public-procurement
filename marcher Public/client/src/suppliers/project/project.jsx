@@ -16,6 +16,148 @@ import {
   Shield
 } from 'lucide-react';
 
+// دالة لتحويل الأرقام إلى كلمات بالعربية
+const numberToArabicWords = (num) => {
+  if (num === 0) return 'صفر';
+
+  const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+  const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  const hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثماانمائة', 'تسعمائة'];
+  const teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+
+  const convertLessThanThousand = (n) => {
+    if (n === 0) return '';
+    
+    let result = '';
+    
+    // المئات
+    const hundredsDigit = Math.floor(n / 100);
+    if (hundredsDigit > 0) {
+      result += hundreds[hundredsDigit];
+      n %= 100;
+      if (n > 0) result += ' و';
+    }
+    
+    // العشرات والآحاد
+    if (n >= 10 && n < 20) {
+      result += teens[n - 10];
+    } else {
+      const tensDigit = Math.floor(n / 10);
+      const onesDigit = n % 10;
+      
+      if (tensDigit > 0) {
+        result += tens[tensDigit];
+        if (onesDigit > 0) result += ' و';
+      }
+      
+      if (onesDigit > 0) {
+        result += ones[onesDigit];
+      }
+    }
+    
+    return result;
+  };
+
+  const convertThousands = (n) => {
+    const thousands = Math.floor(n / 1000);
+    const remainder = n % 1000;
+    
+    let result = '';
+    
+    if (thousands > 0) {
+      if (thousands === 1) {
+        result = 'ألف';
+      } else if (thousands === 2) {
+        result = 'ألفان';
+      } else if (thousands >= 3 && thousands <= 10) {
+        result = convertLessThanThousand(thousands) + ' آلاف';
+      } else if (thousands >= 11 && thousands <= 99) {
+        result = convertLessThanThousand(thousands) + ' ألفا';
+      } else {
+        result = convertLessThanThousand(thousands) + ' ألف';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertLessThanThousand(remainder);
+      }
+    } else {
+      result = convertLessThanThousand(remainder);
+    }
+    
+    return result;
+  };
+
+  const convertMillions = (n) => {
+    const millions = Math.floor(n / 1000000);
+    const remainder = n % 1000000;
+    
+    let result = '';
+    
+    if (millions > 0) {
+      if (millions === 1) {
+        result = 'مليون';
+      } else if (millions === 2) {
+        result = 'مليونان';
+      } else if (millions >= 3 && millions <= 10) {
+        result = convertLessThanThousand(millions) + ' ملايين';
+      } else {
+        result = convertLessThanThousand(millions) + ' مليون';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertThousands(remainder);
+      }
+    } else {
+      result = convertThousands(remainder);
+    }
+    
+    return result;
+  };
+
+  const convertBillions = (n) => {
+    const billions = Math.floor(n / 1000000000);
+    const remainder = n % 1000000000;
+    
+    let result = '';
+    
+    if (billions > 0) {
+      if (billions === 1) {
+        result = 'مليار';
+      } else if (billions === 2) {
+        result = 'ملياران';
+      } else if (billions >= 3 && billions <= 10) {
+        result = convertLessThanThousand(billions) + ' مليارات';
+      } else {
+        result = convertLessThanThousand(billions) + ' مليار';
+      }
+      
+      if (remainder > 0) {
+        result += ' و' + convertMillions(remainder);
+      }
+    } else {
+      result = convertMillions(remainder);
+    }
+    
+    return result;
+  };
+
+  // تحويل الرقم الصحيح
+  const integerPart = Math.floor(num);
+  let words = convertBillions(integerPart);
+  
+  // معالجة الكسور العشرية (السنتيمات)
+  const decimalPart = Math.round((num - integerPart) * 100);
+  if (decimalPart > 0) {
+    words += ' دينار جزائري';
+    words += ' و' + convertLessThanThousand(decimalPart);
+    words += ' سنتيم';
+  } else {
+    words += ' دينار جزائري';
+  }
+  
+  return words;
+};
+
 const Projects = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -36,12 +178,40 @@ const Projects = () => {
     setLoading(true);
     setMessage('');
     try {
+      console.log('Fetching vendor projects...');
       const response = await api.get('/vendor/projects');
-      // Filter only consultations
-      const consultations = response.data.filter(p => p.type === 'consultation');
+      
+      console.log('Response data:', response.data);
+      
+      // Check if response.data is an array or has a data property
+      let projects = [];
+      if (Array.isArray(response.data)) {
+        projects = response.data;
+      } else if (response.data.data && Array.isArray(response.data.data.projects)) {
+        projects = response.data.data.projects;
+      } else if (response.data.projects && Array.isArray(response.data.projects)) {
+        projects = response.data.projects;
+      }
+      
+      console.log('Projects before filter:', projects);
+      
+      // Filter only consultations that are published
+      const consultations = projects.filter(p => {
+        console.log(`Project: ${p.projectName}, Type: ${p.type}, Status: ${p.status}`);
+        return p.type === 'consultation' && p.status === 'published';
+      });
+      
+      console.log('Filtered consultations:', consultations);
+      
       setVendorProjects(consultations);
+      
+      if (consultations.length === 0) {
+        showMessage('No published consultation projects found', 'info');
+      }
     } catch (err) {
-      showMessage('Error fetching projects: ' + err.message, 'error');
+      console.error('Error fetching projects:', err);
+      console.error('Error details:', err.response?.data);
+      showMessage('Error fetching projects: ' + (err.response?.data?.message || err.message), 'error');
     } finally {
       setLoading(false);
     }
@@ -54,6 +224,7 @@ const Projects = () => {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
       month: 'short', 
@@ -103,24 +274,58 @@ const Projects = () => {
 
     setLoading(true);
     try {
+      // get vendor info from localStorage or decode from JWT
+      const token = localStorage.getItem('token');
+      const getUserFromToken = () => {
+        try {
+          if (!token) return {};
+          const parts = token.split('.');
+          if (parts.length < 2) return {};
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          return {
+            id: payload.id || payload._id || payload.sub || null,
+            name: payload.name || localStorage.getItem('name') || '',
+            email: payload.email || localStorage.getItem('email') || '',
+            phone: payload.phone || localStorage.getItem('phoneNumber') || '',
+          };
+        } catch (e) {
+          return {
+            name: localStorage.getItem('name') || '',
+            email: localStorage.getItem('email') || '',
+            phone: localStorage.getItem('phoneNumber') || '',
+          };
+        }
+      };
+
+      const currentUser = getUserFromToken();
+
+      const itemsPayload = quoteItems.map((i) => ({
+        numLot: i.numLot,
+        designation: i.designation,
+        quantity: i.quantity,
+        vendorPrice: parseFloat(i.vendorPrice),
+        vendorDescription: i.vendorDescription,
+        vendorMontant: parseFloat(i.vendorPrice) * i.quantity,
+      }));
+
+      const totalAmount = itemsPayload.reduce((s, it) => s + (it.vendorMontant || 0), 0);
+
       const data = {
         projectId: selectedProject._id,
         lotId: selectedLot.lotId,
+        vendorId: currentUser.id || undefined,
+        vendorName: currentUser.name || localStorage.getItem('name') || '',
+        vendorEmail: currentUser.email || localStorage.getItem('email') || '',
+        vendorPhone: currentUser.phone || localStorage.getItem('phoneNumber') || '',
         projectDeadline,
         warrantyDuration: parseInt(warrantyDuration),
-        items: quoteItems.map((i) => ({
-          numLot: i.numLot,
-          designation: i.designation,
-          quantity: i.quantity,
-          vendorPrice: parseFloat(i.vendorPrice),
-          vendorDescription: i.vendorDescription,
-          vendorMontant: parseFloat(i.vendorPrice) * i.quantity,
-        })),
+        items: itemsPayload,
+        totalAmount,
       };
-      
+
       await api.post('/vendor/quote', data);
       showMessage('Quote submitted successfully!', 'success');
-      
+
       setTimeout(() => {
         setSelectedProject(null);
         setSelectedLot(null);
@@ -129,7 +334,8 @@ const Projects = () => {
         setWarrantyDuration('');
       }, 1500);
     } catch (err) {
-      showMessage('Error submitting quote: ' + err.message, 'error');
+      console.error('Error submitting quote:', err);
+      showMessage('Error submitting quote: ' + (err.response?.data?.message || err.message), 'error');
     } finally {
       setLoading(false);
     }
@@ -143,7 +349,6 @@ const Projects = () => {
   };
 
   const filteredProjects = vendorProjects
-    .filter(project => project.type === 'consultation')
     .filter(project => project.projectName.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
@@ -244,7 +449,7 @@ const Projects = () => {
               <Package size={48} className="mx-auto text-gray-300 mb-3" />
               <h3 className="text-lg font-semibold text-gray-600 mb-1">No Projects Found</h3>
               <p className="text-gray-500 text-sm">
-                {searchTerm ? 'Try adjusting your search' : 'No projects available'}
+                {searchTerm ? 'Try adjusting your search' : 'No published consultation projects available'}
               </p>
             </div>
           )}
@@ -305,12 +510,9 @@ const Projects = () => {
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-gray-200 bg-gray-50">
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Num</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Designation</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Quantity</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Unit</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Unit Price</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Total</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Num</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Designation</th>
+                            <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Quantity</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -327,31 +529,12 @@ const Projects = () => {
                                 <p className="text-sm text-gray-500 mt-1">{item.description}</p>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-gray-700 font-medium">{item.quantity}</td>
-                            <td className="px-4 py-3 text-gray-600">{item.unite || '-'}</td>
-                            <td className="px-4 py-3 text-gray-700 font-medium">
-                              {item.prixUnitaire ? `${item.prixUnitaire.toFixed(2)} DZD` : '-'}
-                            </td>
-                            <td className="px-4 py-3 text-gray-900 font-semibold">
-                              {item.montant ? `${item.montant.toFixed(2)} DZD` : '-'}
-                            </td>
+                            <td className="px-4 py-3 text-center text-gray-700 font-medium">{item.quantity}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-
-                  {/* Lot Total */}
-                  {lot.items.some(item => item.montant) && (
-                    <div className="mt-4 flex justify-end">
-                      <div className="bg-blue-50 px-6 py-3 rounded-lg">
-                        <span className="text-sm text-gray-600 mr-3">Lot Total:</span>
-                        <span className="text-lg font-bold text-blue-600">
-                          {lot.items.reduce((sum, item) => sum + (item.montant || 0), 0).toFixed(2)} DZD
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
@@ -485,14 +668,36 @@ const Projects = () => {
               ))}
             </div>
 
-            {/* Total */}
-            <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4 mb-5 border border-blue-200">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-gray-900">Total Quote Amount:</span>
-                <span className="text-2xl font-bold text-blue-600">
-                  {calculateTotal().toFixed(2)} DZD
-                </span>
+            {/* Total with Arabic Words */}
+            <div className="space-y-3 mb-5">
+              {/* Total in Numbers */}
+              <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-gray-900">Total Quote Amount:</span>
+                  <span className="text-2xl font-bold text-blue-600">
+                    {calculateTotal().toFixed(2)} DZD
+                  </span>
+                </div>
               </div>
+
+              {/* Total in Arabic Words */}
+              {calculateTotal() > 0 && (
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-200">
+                  <div className="flex items-start">
+                    <div className="flex-shrink-0 mt-1">
+                      <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div className="mr-3 flex-1">
+                      <p className="text-sm font-medium text-gray-900 mb-1">المبلغ الإجمالي بالحروف:</p>
+                      <p className="text-base font-bold text-green-800 leading-relaxed" style={{ direction: 'rtl', textAlign: 'right' }}>
+                        {numberToArabicWords(calculateTotal())}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Buttons */}

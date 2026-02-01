@@ -14,6 +14,8 @@ import VendorDashboard from './suppliers/index.jsx';
 import Projects from './suppliers/project/project.jsx';
 import MyQuotes from './suppliers/project/myQuotes.jsx';
 import VendorLayout from './suppliers/commpenent/VendorLayout.jsx';
+import ProtectedRoute from './components/ProtectedRoute';
+import MembreCommission from './admin/membreCommission/index.jsx';
 
 const Fournisseurs = () => (
   <div className="min-h-screen bg-gray-100 p-8">
@@ -41,18 +43,25 @@ function App() {
         <Route path="/register" element={<Register />} />
        
         {/* ✅ SUPPLIER ROUTES */}
-        <Route path="/supplier" element={<VendorLayout />}>
-          
+        <Route
+          path="/supplier"
+          element={
+            <ProtectedRoute allowedRoles={["vendor"]}>
+              <VendorLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route path="projects" element={<Projects />} />
           <Route path="quotes" element={<MyQuotes />} />
         </Route>
 
-        <Route path="/admin" element={<Dashboard />} />
-        <Route path="/admin/projects" element={<ProjectsPage />} />
-        <Route path="/admin/projects/:id" element={<ProjectDetailsPage />} />
-        <Route path="/admin/annonce" element={<AnnoncePage />} />
-        <Route path="/admin/fournisseurs" element={<Fournisseurs />} />
-        <Route path="/admin/offres" element={<Offres />} />
+        <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><Dashboard /></ProtectedRoute>} />
+        <Route path="/admin/projects" element={<ProtectedRoute allowedRoles={["admin"]}><ProjectsPage /></ProtectedRoute>} />
+        <Route path="/admin/projects/:id" element={<ProtectedRoute allowedRoles={["admin"]}><ProjectDetailsPage /></ProtectedRoute>} />
+        <Route path="/admin/annonce" element={<ProtectedRoute allowedRoles={["admin"]}><AnnoncePage /></ProtectedRoute>} />
+        <Route path="/admin/fournisseurs" element={<ProtectedRoute allowedRoles={["admin"]}><Fournisseurs /></ProtectedRoute>} />
+        <Route path="/admin/offres" element={<ProtectedRoute allowedRoles={["admin"]}><Offres /></ProtectedRoute>} />
+        <Route path="/admin/membre-commission" element={<ProtectedRoute allowedRoles={["admin"]}><MembreCommission /></ProtectedRoute>} />
         
         <Route path="*" element={
           <div className="min-h-screen flex items-center justify-center bg-gray-100">
