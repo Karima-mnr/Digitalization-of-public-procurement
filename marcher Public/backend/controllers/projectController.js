@@ -303,13 +303,13 @@ exports.addItemToLot = async (req, res) => {
     });
   }
 };
-// Publish a project
 exports.publishProject = async (req, res) => {
   try {
     const { publicationDate, submissionDeadline, offersOpeningDate } = req.body;
     const projectId = req.params.id;
     
     console.log('Publishing project:', projectId);
+    console.log('Received dates:', { publicationDate, submissionDeadline, offersOpeningDate });
     
     // Find the project first
     const project = await Project.findById(projectId);
@@ -337,15 +337,49 @@ exports.publishProject = async (req, res) => {
       });
     }
     
-    // ... rest of your validation code ...
+    // Validate date formats and logic
+    const pubDate = new Date(publicationDate);
+    const deadline = new Date(submissionDeadline);
+    const openingDate = new Date(offersOpeningDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     
-    // Update and save project
-    project.publicationDate = pubDate;
-    project.submissionDeadline = deadline;
-    project.offersOpeningDate = openingDate;
+    if (isNaN(pubDate.getTime()) || isNaN(deadline.getTime()) || isNaN(openingDate.getTime())) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Invalid date format. Please use YYYY-MM-DD format"
+      });
+    }
+    
+    if (pubDate < today) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Publication date must be today or in the future"
+      });
+    }
+    
+    if (deadline <= pubDate) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Submission deadline must be after publication date"
+      });
+    }
+    
+    if (openingDate <= deadline) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Offers opening date must be after submission deadline"
+      });
+    }
+    
+    project.publicationDate = publicationDate;  
+    project.submissionDeadline = submissionDeadline; 
+    project.offersOpeningDate = offersOpeningDate; 
     project.status = 'published';
     
     await project.save();
+    
+    console.log('Project published successfully:', project);
     
     res.json({
       status: "success",
@@ -361,8 +395,6 @@ exports.publishProject = async (req, res) => {
     });
   }
 };
-
-// Unpublish a project
 exports.unpublishProject = async (req, res) => {
   try {
     const projectId = req.params.id;
