@@ -10,8 +10,8 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["admin", "vendor", "controller", "pending"],
-      default: "pending"
+      enum: ["admin", "vendor"],
+      default: "vendor"
     },
 
     isDeleted: { type: Boolean, default: false }

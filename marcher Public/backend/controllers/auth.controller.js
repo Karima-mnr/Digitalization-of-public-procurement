@@ -24,7 +24,7 @@ exports.register = async (req, res) => {
       email,
       password: hashedPassword,
       name_commerceRegister,
-      role: role || "pending"
+      role: role || "vendor"
     });
 
     const token = jwt.sign(
@@ -81,5 +81,37 @@ exports.login = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Login failed" });
+  }
+};
+
+/* ============ GET CURRENT USER ============ */
+exports.me = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+    if (!authHeader) return res.status(401).json({ message: 'No token provided' });
+
+    const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : authHeader;
+
+    let payload;
+    try {
+      payload = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (err) {
+      return res.status(401).json({ message: 'Invalid or expired token' });
+    }
+
+    const user = await User.findById(payload.id).select('name email phoneNumber role isDeleted');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    res.json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      phoneNumber: user.phoneNumber || '',
+      role: user.role,
+      isDeleted: user.isDeleted
+    });
+  } catch (err) {
+    console.error('Error in me controller', err);
+    res.status(500).json({ message: 'Failed to fetch user' });
   }
 };

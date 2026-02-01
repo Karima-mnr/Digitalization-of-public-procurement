@@ -7,7 +7,7 @@ import MyQuotes from './project/myQuotes';
 const VendorRouter = () => {
   return (
     <Routes>
-        <Route index element={<VendorLayout />} /> 
+        <Route index element={<Projects />} /> 
         <Route path="projects" element={<Projects />} />
         <Route path="quotes" element={<MyQuotes />} />
      
