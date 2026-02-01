@@ -52,13 +52,27 @@ const projectSchema = new mongoose.Schema(
       enum: ["consultation", "bon_commande"],
       required: true
     },
+    status: {
+      type: String,
+      enum: ["draft", "published", "closed", "archived"],
+      default: "draft"
+    },
     lots: {
       type: [lotSchema],
       default: []
     },
-    dateDebut: Date,
-    dateFin: Date,
-    dateOuverture: Date
+    publicationDate: {
+      type: Date,
+      default: null
+    },
+    submissionDeadline: {
+      type: Date,
+      default: null
+    },
+    offersOpeningDate: {
+      type: Date,
+      default: null
+    }
   },
   { timestamps: true }
 );
