@@ -1,4 +1,4 @@
-// admin/components/SideBar.jsx - FIXED VERSION
+// admin/components/SideBar.jsx - UPDATED WITH SUBMENU
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
@@ -11,17 +11,28 @@ import {
   Bell,
   Settings,
   LogOut,
-  PlusCircle
+  PlusCircle,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle,
+  Clock,
+  Eye,
+  ListTodo
 } from 'lucide-react';
 
 const SideBar = () => {
   const [isOpen, setIsOpen] = useState(true);
+  const [expandedMenu, setExpandedMenu] = useState(null);
 
   // Logo paths
   const sigmaLogo = "/assets/logoUHBC.jpg";
   const fullLogo = "/assets/FullLogoUHBC.jpg";
 
-  const menuItems = [
+  const toggleSubmenu = (menuId) => {
+    setExpandedMenu(expandedMenu === menuId ? null : menuId);
+  };
+
+  const mainMenuItems = [
     { 
       id: 'dashboard', 
       icon: <LayoutDashboard size={22} />, 
@@ -46,13 +57,35 @@ const SideBar = () => {
       label: 'Fournisseurs', 
       path: '/admin/fournisseurs' 
     },
-    { 
-      id: 'offres', 
-      icon: <FileText size={22} />, 
-      label: 'Offres', 
-      path: '/admin/offres' 
-    },
   ];
+
+  // Offres with submenu
+  const offresMenu = {
+    id: 'offres',
+    icon: <FileText size={22} />,
+    label: 'Offres',
+    path: '/admin/offres',
+    subItems: [
+      { 
+        id: 'offres-en-cours', 
+        icon: <Clock size={18} />, 
+        label: 'Offres en cours', 
+        path: '/admin/offres/en-cours' 
+      },
+      { 
+        id: 'offres-termine', 
+        icon: <CheckCircle size={18} />, 
+        label: 'Offres Terminé', 
+        path: '/admin/offres/termine' 
+      },
+      { 
+        id: 'offres-ouverture', 
+        icon: <Eye size={18} />, 
+        label: 'Offre Ouverture', 
+        path: '/admin/offres/ouverture' 
+      },
+    ]
+  };
 
   const secondaryItems = [
     { 
@@ -132,7 +165,7 @@ const SideBar = () => {
         </div>
       </div>
 
-      {/* Navigation - FIXED: isActive is now properly scoped */}
+      {/* Navigation */}
       <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
         <div className="mb-6">
           {isOpen && (
@@ -141,7 +174,8 @@ const SideBar = () => {
             </h3>
           )}
           <ul className="space-y-1">
-            {menuItems.map((item) => (
+            {/* Main Menu Items */}
+            {mainMenuItems.map((item) => (
               <li key={item.id}>
                 <NavLink
                   to={item.path}
@@ -155,7 +189,7 @@ const SideBar = () => {
                     }
                   `}
                 >
-                  {({ isActive }) => ( // FIX: isActive is now available here
+                  {({ isActive }) => (
                     <>
                       <span className={`${isOpen ? 'mr-3' : 'mx-auto'}`}>
                         {item.icon}
@@ -183,6 +217,123 @@ const SideBar = () => {
                 </NavLink>
               </li>
             ))}
+
+            {/* Offres Menu with Submenu */}
+            <li className="relative">
+              <button
+                onClick={() => toggleSubmenu('offres')}
+                className={`
+                  w-full flex items-center rounded-xl px-3 py-3.5
+                  transition-all duration-200 group
+                  text-gray-700 hover:bg-gray-50 hover:text-gray-900
+                `}
+              >
+                <span className={`${isOpen ? 'mr-3' : 'mx-auto'}`}>
+                  {offresMenu.icon}
+                </span>
+                
+                {isOpen && (
+                  <>
+                    <span className="font-medium text-sm flex-1 text-left">
+                      {offresMenu.label}
+                    </span>
+                    {expandedMenu === 'offres' ? (
+                      <ChevronUp size={16} className="text-gray-500" />
+                    ) : (
+                      <ChevronDown size={16} className="text-gray-500" />
+                    )}
+                  </>
+                )}
+                
+                {/* Tooltip for collapsed state */}
+                {!isOpen && (
+                  <>
+                    <div className="absolute left-full ml-3 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 whitespace-nowrap">
+                      {offresMenu.label}
+                    </div>
+                    
+                    {/* Show dot when submenu is expanded in collapsed mode */}
+                    {expandedMenu === 'offres' && (
+                      <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full"></div>
+                    )}
+                  </>
+                )}
+              </button>
+
+              {/* Submenu Items - Only show when expanded and sidebar is open */}
+              {isOpen && expandedMenu === 'offres' && (
+                <div className="mt-1 ml-8 pl-2 border-l border-gray-200">
+                  <ul className="space-y-1 py-2">
+                    {offresMenu.subItems.map((subItem) => (
+                      <li key={subItem.id}>
+                        <NavLink
+                          to={subItem.path}
+                          end
+                          className={({ isActive }) => `
+                            flex items-center rounded-lg px-3 py-2.5
+                            transition-all duration-200 text-sm group
+                            ${isActive 
+                              ? 'bg-blue-50 text-blue-600' 
+                              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                            }
+                          `}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <span className="mr-3 opacity-70">
+                                {subItem.icon}
+                              </span>
+                              <span className="font-medium">
+                                {subItem.label}
+                              </span>
+                              {isActive && (
+                                <div className="ml-auto w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                              )}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Submenu for collapsed sidebar (as flyout) */}
+              {!isOpen && expandedMenu === 'offres' && (
+                <div className="absolute left-full top-0 ml-1 bg-white rounded-lg shadow-xl border border-gray-200 py-2 min-w-[200px]">
+                  <div className="px-3 py-2 border-b border-gray-100">
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      Offres
+                    </div>
+                  </div>
+                  <ul className="py-1">
+                    {offresMenu.subItems.map((subItem) => (
+                      <li key={subItem.id}>
+                        <NavLink
+                          to={subItem.path}
+                          end
+                          className={({ isActive }) => `
+                            flex items-center px-4 py-2.5
+                            transition-all duration-200 text-sm
+                            ${isActive 
+                              ? 'bg-blue-50 text-blue-600' 
+                              : 'text-gray-700 hover:bg-gray-50'
+                            }
+                          `}
+                        >
+                          <span className="mr-3">
+                            {subItem.icon}
+                          </span>
+                          <span className="font-medium">
+                            {subItem.label}
+                          </span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
           </ul>
         </div>
 
@@ -225,7 +376,7 @@ const SideBar = () => {
       {/* User Profile */}
       <div className="p-4 border-t border-gray-100">
         <div className={`flex items-center ${isOpen ? 'space-x-3' : 'justify-center'}`}>
-          <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
+          <div className="h-10 w-10 rounded-full bg-blue-800 flex items-center justify-center">
             <span className="text-white font-semibold">A</span>
           </div>
           
