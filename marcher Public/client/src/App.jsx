@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import ProjectDetailsPage from './admin/Projects/ProjectDetailsPage';
 
 import Dashboard from './admin/Dashboard.jsx';
 
@@ -48,6 +49,7 @@ function App() {
 
         <Route path="/admin" element={<Dashboard />} />
         <Route path="/admin/projects" element={<ProjectsPage />} />
+        <Route path="/admin/projects/:id" element={<ProjectDetailsPage />} />
         <Route path="/admin/annonce" element={<AnnoncePage />} />
         <Route path="/admin/fournisseurs" element={<Fournisseurs />} />
         <Route path="/admin/offres" element={<Offres />} />
