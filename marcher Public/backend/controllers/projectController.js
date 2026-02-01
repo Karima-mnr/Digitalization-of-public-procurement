@@ -248,7 +248,6 @@ exports.addLot = async (req, res) => {
   }
 };
 
-// ADD item to lot
 exports.addItemToLot = async (req, res) => {
   try {
     const { lotId, designation, quantity, price } = req.body;
@@ -270,7 +269,6 @@ exports.addItemToLot = async (req, res) => {
       });
     }
     
-    // Find the lot
     const lotIndex = project.lots.findIndex(lot => lot.lotId === parseInt(lotId));
     
     if (lotIndex === -1) {
@@ -280,7 +278,6 @@ exports.addItemToLot = async (req, res) => {
       });
     }
     
-    // Add item to the lot
     project.lots[lotIndex].items.push({
       numLot: parseInt(lotId),
       designation: designation,
@@ -311,7 +308,6 @@ exports.publishProject = async (req, res) => {
     console.log('Publishing project:', projectId);
     console.log('Received dates:', { publicationDate, submissionDeadline, offersOpeningDate });
     
-    // Find the project first
     const project = await Project.findById(projectId);
     
     if (!project) {
@@ -321,7 +317,6 @@ exports.publishProject = async (req, res) => {
       });
     }
     
-    // Check if project is a consultation (only consultations can be published)
     if (project.type !== 'consultation') {
       return res.status(400).json({
         status: "fail",
@@ -329,7 +324,6 @@ exports.publishProject = async (req, res) => {
       });
     }
     
-    // Validate dates
     if (!publicationDate || !submissionDeadline || !offersOpeningDate) {
       return res.status(400).json({
         status: "fail",
@@ -337,7 +331,6 @@ exports.publishProject = async (req, res) => {
       });
     }
     
-    // Validate date formats and logic
     const pubDate = new Date(publicationDate);
     const deadline = new Date(submissionDeadline);
     const openingDate = new Date(offersOpeningDate);
@@ -408,7 +401,6 @@ exports.unpublishProject = async (req, res) => {
       });
     }
     
-    // Reset publish data
     project.publicationDate = null;
     project.submissionDeadline = null;
     project.offersOpeningDate = null;
@@ -424,6 +416,71 @@ exports.unpublishProject = async (req, res) => {
     
   } catch (err) {
     console.error("Error unpublishing project:", err);
+    res.status(500).json({
+      status: "fail",
+      message: err.message
+    });
+  }
+};
+exports.getActiveProjects = async (req, res) => {
+  try {
+    const today = new Date();
+    
+    const projects = await Project.find({
+      status: 'published',
+      submissionDeadline: { $gt: today }
+    })
+    .sort({ submissionDeadline: 1 })
+    .select('-__v'); 
+    
+    const formattedProjects = projects.map(project => ({
+      ...project.toObject(),
+      publicationDate: project.publicationDate ? project.publicationDate.toISOString().split('T')[0] : null,
+      submissionDeadline: project.submissionDeadline ? project.submissionDeadline.toISOString().split('T')[0] : null,
+      offersOpeningDate: project.offersOpeningDate ? project.offersOpeningDate.toISOString().split('T')[0] : null,
+    }));
+    
+    res.json({
+      status: "success",
+      results: formattedProjects.length,
+      data: { projects: formattedProjects }
+    });
+    
+  } catch (err) {
+    console.error("Error fetching active projects:", err);
+    res.status(500).json({
+      status: "fail",
+      message: err.message
+    });
+  }
+};
+
+exports.getCompletedProjects = async (req, res) => {
+  try {
+    const today = new Date();
+    
+    const projects = await Project.find({
+      status: 'published',
+      submissionDeadline: { $lt: today }
+    })
+    .sort({ submissionDeadline: -1 }) 
+    .select('-__v');
+    
+    const formattedProjects = projects.map(project => ({
+      ...project.toObject(),
+      publicationDate: project.publicationDate ? project.publicationDate.toISOString().split('T')[0] : null,
+      submissionDeadline: project.submissionDeadline ? project.submissionDeadline.toISOString().split('T')[0] : null,
+      offersOpeningDate: project.offersOpeningDate ? project.offersOpeningDate.toISOString().split('T')[0] : null,
+    }));
+    
+    res.json({
+      status: "success",
+      results: formattedProjects.length,
+      data: { projects: formattedProjects }
+    });
+    
+  } catch (err) {
+    console.error("Error fetching completed projects:", err);
     res.status(500).json({
       status: "fail",
       message: err.message
