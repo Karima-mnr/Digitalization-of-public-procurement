@@ -42,7 +42,7 @@ function App() {
        
         {/* ✅ SUPPLIER ROUTES */}
         <Route path="/supplier" element={<VendorLayout />}>
-          <Route index element={<VendorDashboard />} />
+          
           <Route path="projects" element={<Projects />} />
           <Route path="quotes" element={<MyQuotes />} />
         </Route>

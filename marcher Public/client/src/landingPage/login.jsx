@@ -12,34 +12,39 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   const submit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError("");
+  e.preventDefault();
+  setIsLoading(true);
+  setError("");
 
-    try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_URL}/login`,
-        { email, password },
-        { headers: { "Content-Type": "application/json" } }
-      );
+  try {
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/login`,
+      { email, password },
+      { headers: { "Content-Type": "application/json" } }
+    );
 
-      const { data } = response;
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("email", email);
-      localStorage.setItem("name", data.user.name);
+    const { data } = response;
 
-      if (data.user.role === "admin") navigate("/admin");
-      else if (data.user.role === "vendor") navigate("/supplier");
-      else if (data.user.isDeleted) setError("Your account has been deactivated by Admin.");
-      
-      else if (data.user.role === "controller") navigate("/besoins");
-      else navigate("/pending");
-    } catch (err) {
-      setError(err.response?.data?.message || "Invalid credentials. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    // Store all useful info in localStorage
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("email", data.user.email || email); // store email too
+    localStorage.setItem("name", data.user.name);
+    localStorage.setItem("role", data.user.role);           // store role
+    localStorage.setItem("isDeleted", data.user.isDeleted); // store status
+
+    // Navigate based on role
+    if (data.user.role === "admin") navigate("/admin");
+    else if (data.user.role === "vendor") navigate("/supplier");
+    else if (data.user.isDeleted) setError("Your account has been deactivated by Admin.");
+    else navigate("/register");
+
+  } catch (err) {
+    setError(err.response?.data?.message || "Invalid credentials. Please try again.");
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 relative px-4">

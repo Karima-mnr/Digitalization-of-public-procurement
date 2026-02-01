@@ -28,35 +28,46 @@ export default function Register() {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-    setError("");
+  e.preventDefault();
+  if (isSubmitting) return;
+  setIsSubmitting(true);
+  setError("");
 
-    const { name, phoneNumber, email, password, name_commerceRegister } = formData;
-    if (!name || !phoneNumber || !email || !password || !name_commerceRegister) {
-      setError("Please fill in all fields.");
-      setIsSubmitting(false);
-      return;
+  const { name, phoneNumber, email, password, name_commerceRegister } = formData;
+  if (!name || !phoneNumber || !email || !password || !name_commerceRegister) {
+    setError("Please fill in all fields.");
+    setIsSubmitting(false);
+    return;
+  }
+
+  try {
+    const response = await axios.post(`${import.meta.env.VITE_API_URL}/register`, {
+      ...formData,
+      role: "vendor", // ensure vendor role
+    });
+
+    const { data } = response;
+
+    if (data.token && data.user) {
+      // Store all useful info in localStorage
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("email", data.user.email || email);
+      localStorage.setItem("name", data.user.name);
+      localStorage.setItem("role", data.user.role);
+      localStorage.setItem("isDeleted", data.user.isDeleted); // usually false
+
+      // Navigate to vendor dashboard
+      navigate("/supplier");
+    } else {
+      setError(data.message || "Registration failed.");
     }
 
-    try {
-      const response = await axios.post(`${import.meta.env.VITE_API_URL}/register`, {
-        ...formData,
-        role: "pending",
-      });
-      const { data } = response;
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("email", formData.email);
-        navigate("/admin");
-      } else setError(data.message || "Registration failed.");
-    } catch (err) {
-      setError(err.response?.data?.message || "Registration failed.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  } catch (err) {
+    setError(err.response?.data?.message || "Registration failed.");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 px-4">
