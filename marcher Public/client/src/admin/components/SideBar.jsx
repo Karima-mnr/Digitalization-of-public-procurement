@@ -1,4 +1,3 @@
-// admin/components/SideBar.jsx - UPDATED WITH SUBMENU
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
@@ -24,7 +23,6 @@ const SideBar = () => {
   const [isOpen, setIsOpen] = useState(true);
   const [expandedMenu, setExpandedMenu] = useState(null);
 
-  // Logo paths
   const sigmaLogo = "/assets/logoUHBC.jpg";
   const fullLogo = "/assets/FullLogoUHBC.jpg";
 
@@ -59,33 +57,32 @@ const SideBar = () => {
     },
   ];
 
-  // Offres with submenu
-  const offresMenu = {
+    const offresMenu = {
     id: 'offres',
     icon: <FileText size={22} />,
     label: 'Offres',
-    path: '/admin/offres',
+    path: '/admin/Offers', // Changed from '/admin/Offres' to '/admin/Offers'
     subItems: [
-      { 
+        { 
         id: 'offres-en-cours', 
         icon: <Clock size={18} />, 
         label: 'Offres en cours', 
-        path: '/admin/offres/en-cours' 
-      },
-      { 
+        path: '/admin/Offers/en-cours' // Changed from '/admin/Offers/en-cours'
+        },
+        { 
         id: 'offres-termine', 
         icon: <CheckCircle size={18} />, 
         label: 'Offres Terminé', 
-        path: '/admin/offres/termine' 
-      },
-      { 
+        path: '/admin/Offers/termine' // Changed from '/admin/Offres/termine'
+        },
+        { 
         id: 'offres-ouverture', 
         icon: <Eye size={18} />, 
         label: 'Offre Ouverture', 
-        path: '/admin/offres/ouverture' 
-      },
+        path: '/admin/Offers/ouverture' // Changed from '/admin/Offres/ouverture'
+        },
     ]
-  };
+    };
 
   const secondaryItems = [
     { 
@@ -112,11 +109,9 @@ const SideBar = () => {
       shadow-xl
     `}>
       
-      {/* Logo Header */}
       <div className="px-5 py-6 border-b border-gray-100">
         <div className="flex items-center justify-between">
           {isOpen ? (
-            // Expanded - Show full logo
             <div className="flex justify-center w-full">
               <img 
                 src={fullLogo} 
@@ -134,7 +129,6 @@ const SideBar = () => {
               />
             </div>
           ) : (
-            // Collapsed - Show sigma logo
             <div className="flex justify-center w-full">
               <img 
                 src={sigmaLogo} 
@@ -152,7 +146,6 @@ const SideBar = () => {
             </div>
           )}
           
-          {/* Toggle Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
             className="p-2 rounded-lg hover:bg-gray-100 transition-colors ml-2"
@@ -265,34 +258,34 @@ const SideBar = () => {
                 <div className="mt-1 ml-8 pl-2 border-l border-gray-200">
                   <ul className="space-y-1 py-2">
                     {offresMenu.subItems.map((subItem) => (
-                      <li key={subItem.id}>
+                        <li key={subItem.id}>
                         <NavLink
-                          to={subItem.path}
-                          end
-                          className={({ isActive }) => `
+                            to={subItem.path}
+                            end
+                            className={({ isActive }) => `
                             flex items-center rounded-lg px-3 py-2.5
                             transition-all duration-200 text-sm group
                             ${isActive 
-                              ? 'bg-blue-50 text-blue-600' 
-                              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                ? 'bg-blue-50 text-blue-600' 
+                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                             }
-                          `}
+                            `}
                         >
-                          {({ isActive }) => (
+                            {({ isActive }) => (
                             <>
-                              <span className="mr-3 opacity-70">
+                                <span className="mr-3 opacity-70">
                                 {subItem.icon}
-                              </span>
-                              <span className="font-medium">
+                                </span>
+                                <span className="font-medium">
                                 {subItem.label}
-                              </span>
-                              {isActive && (
+                                </span>
+                                {isActive && (
                                 <div className="ml-auto w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                              )}
+                                )}
                             </>
-                          )}
+                            )}
                         </NavLink>
-                      </li>
+                        </li>
                     ))}
                   </ul>
                 </div>

@@ -1,4 +1,3 @@
-// admin/components/Layout.jsx
 import React from 'react';
 import SideBar from './SideBar.jsx';
 
