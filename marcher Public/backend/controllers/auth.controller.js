@@ -115,3 +115,30 @@ exports.me = async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch user' });
   }
 };
+// backend/controllers/userController.js
+exports.getVendors = async (req, res) => {
+  try {
+    const vendors = await User.find({ role: 'vendor' })
+      .select('name email phoneNumber name_commerceRegister role isDeleted createdAt')
+      .sort({ createdAt: -1 });
+    
+    res.json(vendors);
+  } catch (err) {
+    res.status(500).json({ message: 'Error fetching vendors' });
+  }
+};
+
+exports.toggleVendorStatus = async (req, res) => {
+  try {
+    const vendor = await User.findById(req.params.id);
+    if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
+    
+    vendor.isDeleted = !vendor.isDeleted;
+    await vendor.save();
+    
+    res.json({ message: 'Status updated successfully', isDeleted: vendor.isDeleted });
+  } catch (err) {
+    res.status(500).json({ message: 'Error updating vendor status' });
+  }
+};
+
