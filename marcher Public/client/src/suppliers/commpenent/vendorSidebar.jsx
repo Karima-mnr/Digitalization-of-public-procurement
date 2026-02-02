@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   Package,
@@ -8,12 +7,18 @@ import {
   ChevronRight,
   ChevronLeft
 } from 'lucide-react';
+import axios from 'axios';
 
 const VendorSidebar = () => {
-    const [isOpen, setIsOpen] = useState(true);
-  
+  const [isOpen, setIsOpen] = useState(true);
+  const [vendorCount, setVendorCount] = useState(0);
+
   const sigmaLogo = "/assets/logoUHBC.jpg";
   const fullLogo = "/assets/FullLogoUHBC.jpg";
+
+  // Get logged-in user info from localStorage
+  const userName = localStorage.getItem("name") || "Vendor Portal";
+  const userRole = localStorage.getItem("role") || "vendor";
 
   const menuItems = [
     { 
@@ -28,7 +33,34 @@ const VendorSidebar = () => {
       label: 'My Quotes', 
       path: '/supplier/quotes' 
     },
+    {
+      id: 'purchase-order',
+      icon: <FileText size={22} />,
+      label: 'Purchase Order',
+      path: '/supplier/bon-commande',
+    },
   ];
+
+  // Fetch vendor count from backend
+  useEffect(() => {
+    const fetchVendorCount = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const response = await axios.get(
+          `${import.meta.env.VITE_API_URL}/admin/vendor-count`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        setVendorCount(response.data.count);
+      } catch (err) {
+        console.error("Failed to fetch vendor count:", err);
+      }
+    };
+
+    fetchVendorCount();
+  }, []);
 
   return (
     <aside className={`
@@ -129,7 +161,6 @@ const VendorSidebar = () => {
                       </>
                     )}
                     
-                    {/* Tooltip for collapsed state */}
                     {!isOpen && (
                       <div className="absolute left-full ml-3 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 whitespace-nowrap">
                         {item.label}
@@ -153,10 +184,13 @@ const VendorSidebar = () => {
           {isOpen && (
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">
-                Vendor Portal
+                {userName}
               </p>
               <p className="text-xs text-gray-500 truncate">
-                Submit Your Quotes
+                Role: {userRole}
+              </p>
+              <p className="text-xs text-gray-400 truncate mt-1">
+                Total Vendors: {vendorCount}
               </p>
             </div>
           )}
