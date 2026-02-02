@@ -47,7 +47,7 @@ const SideBar = () => {
       id: 'Membre Commission', 
       icon: <PlusCircle size={22} />, 
       label: 'Membre Commission', 
-      path: '/admin/membre-commission' 
+      path: '/admin/memberCommission' 
     },
     { 
       id: 'fournisseurs', 

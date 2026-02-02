@@ -5,14 +5,11 @@ import AnnoncePage from './annonce/AnnoncePage.jsx';
 import ProjectsPage from './Projects/ProjectsPage.jsx';
 import ProjectDetailsPage from './Projects/ProjectDetailsPage.jsx';
 import OffersEnCoursPage from './Offers/en-cours/OffresEnCoursPage.jsx'; 
-import OffersTerminePage from './Offers/termine/index.jsx'; 
+import OffersTerminePage from './Offers/termine/index.jsx';
+import MembreCommission from './membreCommission/index.jsx';
+import Fournisseurs from './fournisseurs/index.jsx';
 
-const Fournisseurs = () => (
-  <div className="p-8">
-    <h1 className="text-3xl font-bold text-gray-900">Fournisseurs</h1>
-    <p>Fournisseurs page coming soon</p>
-  </div>
-);
+
 
 const Offers = () => (
   <div className="p-8">
@@ -40,23 +37,23 @@ console.log('Current path:', window.location.pathname);
 
 const AdminRoutes = () => {
   return (
-    <Routes>
-      <Route index element={<Dashboard />} />
-      <Route path="annonce" element={<AnnoncePage />} />
-      <Route path="projects" element={<ProjectsPage />} />
-       <Route path="projects/:id" element={<ProjectDetailsPage />} />
-      <Route path="fournisseurs" element={<Fournisseurs />} />
-      <Route path="notifications" element={<Notifications />} />
-      <Route path="settings" element={<Settings />} />
-      
-      <Route path="Offers">
-        <Route index element={<Offers />} />
-        <Route path="en-cours" element={<OffersEnCoursPage />} />
-        <Route path="termine" element={<OffersTerminePage />} />
-      </Route>
-      
-      <Route path="*" element={<Dashboard />} />
-    </Routes>
+<Routes>
+  <Route index element={<Dashboard />} />
+  <Route path="annonce" element={<AnnoncePage />} />
+  <Route path="projects" element={<ProjectsPage />} />
+  <Route path="projects/:id" element={<ProjectDetailsPage />} />
+    <Route path="memberCommission" element={<MembreCommission />} />   
+    <Route path="fournisseurs" element={<Fournisseurs />} />
+
+  <Route path="Offers">
+    <Route index element={<Offers />} />
+    <Route path="en-cours" element={<OffersEnCoursPage />} />
+    <Route path="termine" element={<OffersTerminePage />} />
+  </Route>
+
+  <Route path="*" element={<Dashboard />} />
+</Routes>
+
     
   );
 };
