@@ -14,6 +14,7 @@ import VendorDashboard from './suppliers/index.jsx';
 import Projects from './suppliers/project/project.jsx';
 import MyQuotes from './suppliers/project/myQuotes.jsx';
 import VendorLayout from './suppliers/commpenent/VendorLayout.jsx';
+import BonCommandeExample from './suppliers/commpenent/BonCommandeExample.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import MembreCommission from './admin/membreCommission/index.jsx';
 
@@ -53,6 +54,7 @@ function App() {
         >
           <Route path="projects" element={<Projects />} />
           <Route path="quotes" element={<MyQuotes />} />
+          <Route path="bon-commande" element={<BonCommandeExample />} />
         </Route>
 
         <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><Dashboard /></ProtectedRoute>} />

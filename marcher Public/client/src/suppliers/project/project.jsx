@@ -168,6 +168,7 @@ const Projects = () => {
   const [quoteItems, setQuoteItems] = useState([]);
   const [projectDeadline, setProjectDeadline] = useState('');
   const [warrantyDuration, setWarrantyDuration] = useState('');
+  const [tvaPercent, setTvaPercent] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -319,6 +320,7 @@ const Projects = () => {
         vendorPhone: currentUser.phone || localStorage.getItem('phoneNumber') || '',
         projectDeadline,
         warrantyDuration: parseInt(warrantyDuration),
+        tvaPercent: parseFloat(tvaPercent) || 0,
         items: itemsPayload,
         totalAmount,
       };
@@ -332,6 +334,7 @@ const Projects = () => {
         setQuoteItems([]);
         setProjectDeadline('');
         setWarrantyDuration('');
+        setTvaPercent(0);
       }, 1500);
     } catch (err) {
       console.error('Error submitting quote:', err);
@@ -566,7 +569,7 @@ const Projects = () => {
                 Your Project Commitment
               </h4>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
                     <Calendar size={16} className="mr-2 text-blue-600" />
@@ -601,6 +604,20 @@ const Projects = () => {
                   <p className="text-xs text-gray-600 mt-1">
                     How many months of warranty do you offer?
                   </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    TVA (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={tvaPercent}
+                    onChange={(e) => setTvaPercent(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  />
+                  <p className="text-xs text-gray-600 mt-1">Enter VAT percentage to apply to this quote.</p>
                 </div>
               </div>
 

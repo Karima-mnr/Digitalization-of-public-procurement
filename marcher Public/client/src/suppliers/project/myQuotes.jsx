@@ -385,12 +385,18 @@ const MyQuotes = () => {
     setLoading(true);
     try {
       // Prepare data for backend
+      // Ensure vendor identity is included but not editable by vendor
+      const vendorNameToSend = selectedQuote.vendorName || localStorage.getItem('name') || '';
+      const vendorEmailToSend = selectedQuote.vendorEmail || localStorage.getItem('email') || '';
+      const vendorPhoneToSend = selectedQuote.vendorPhone || localStorage.getItem('phoneNumber') || '';
+
       const updateData = {
-        vendorName: editedQuote.vendorName.trim(),
-        vendorEmail: editedQuote.vendorEmail.trim(),
-        vendorPhone: editedQuote.vendorPhone?.trim() || '',
+        vendorName: vendorNameToSend,
+        vendorEmail: vendorEmailToSend,
+        vendorPhone: vendorPhoneToSend,
         projectDeadline: editedQuote.projectDeadline,
         warrantyDuration: parseInt(editedQuote.warrantyDuration),
+        tvaPercent: parseFloat(editedQuote.tvaPercent) || 0,
         items: editedQuote.items.map(item => ({
           numLot: item.numLot,
           designation: item.designation,
@@ -444,6 +450,13 @@ const MyQuotes = () => {
     const displayQuote = isEditing ? editedQuote : selectedQuote;
     const canEdit = selectedQuote.status === 'pending';
     const totalAmount = calculateQuoteTotal(displayQuote.items);
+    const tvaPercentDisplay = displayQuote.tvaPercent ? parseFloat(displayQuote.tvaPercent) : 0;
+    const tvaAmountDisplay = (displayQuote.tvaAmount !== undefined && displayQuote.tvaAmount !== null)
+      ? parseFloat(displayQuote.tvaAmount)
+      : (totalAmount * (tvaPercentDisplay / 100));
+    const totalWithTaxDisplay = (displayQuote.totalWithTax !== undefined && displayQuote.totalWithTax !== null)
+      ? parseFloat(displayQuote.totalWithTax)
+      : (totalAmount + tvaAmountDisplay);
 
     return (
       <div className="min-h-screen bg-gray-50 p-6">
@@ -553,57 +566,27 @@ const MyQuotes = () => {
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Company Name *
                     </label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={displayQuote.vendorName}
-                        onChange={(e) => handleVendorInfoChange('vendorName', e.target.value)}
-                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        placeholder="Your company name"
-                      />
-                    ) : (
                       <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900">
                         {displayQuote.vendorName}
                       </div>
-                    )}
                   </div>
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Email Address *
                     </label>
-                    {isEditing ? (
-                      <input
-                        type="email"
-                        value={displayQuote.vendorEmail}
-                        onChange={(e) => handleVendorInfoChange('vendorEmail', e.target.value)}
-                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        placeholder="your@email.com"
-                      />
-                    ) : (
-                      <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900 break-all">
-                        {displayQuote.vendorEmail}
-                      </div>
-                    )}
+                    <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900 break-all">
+                      {displayQuote.vendorEmail}
+                    </div>
                   </div>
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Phone Number
                     </label>
-                    {isEditing ? (
-                      <input
-                        type="tel"
-                        value={displayQuote.vendorPhone || ''}
-                        onChange={(e) => handleVendorInfoChange('vendorPhone', e.target.value)}
-                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        placeholder="+213 XXX XXX XXX"
-                      />
-                    ) : (
-                      <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900">
-                        {displayQuote.vendorPhone || currentUserPhone || localStorage.getItem('phoneNumber') || 'N/A'}
-                      </div>
-                    )}
+                    <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900">
+                      {displayQuote.vendorPhone || currentUserPhone || localStorage.getItem('phoneNumber') || 'N/A'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -759,11 +742,19 @@ const MyQuotes = () => {
                   <div className="flex justify-end">
                     <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-10 py-5 rounded-xl shadow-xl">
                       <div className="flex items-center gap-6">
-                        <span className="text-lg font-semibold">GRAND TOTAL:</span>
-                        <span className="text-3xl font-bold">
-                          {totalAmount.toFixed(2)} DZD
-                        </span>
-                      </div>
+                            <div>
+                              <div className="text-sm text-gray-200">Subtotal</div>
+                              <div className="text-lg font-semibold">{totalAmount.toFixed(2)} DZD</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-200">TVA ({tvaPercentDisplay}%)</div>
+                              <div className="text-lg font-semibold">{tvaAmountDisplay.toFixed(2)} DZD</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-200">GRAND TOTAL</div>
+                              <div className="text-3xl font-bold">{totalWithTaxDisplay.toFixed(2)} DZD</div>
+                            </div>
+                          </div>
                     </div>
                   </div>
 
@@ -783,6 +774,24 @@ const MyQuotes = () => {
                           </p>
                         </div>
                       </div>
+                    </div>
+                  )}
+                </div>
+                {/* TVA Percent */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">TVA (%)</label>
+                  {isEditing ? (
+                    <input
+                      type="number"
+                      value={displayQuote.tvaPercent || 0}
+                      onChange={(e) => handleVendorInfoChange('tvaPercent', e.target.value)}
+                      min="0"
+                      step="0.01"
+                      className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  ) : (
+                    <div className="px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg font-semibold text-gray-900">
+                      {displayQuote.tvaPercent ? `${displayQuote.tvaPercent}%` : '0%'}
                     </div>
                   )}
                 </div>
@@ -886,12 +895,22 @@ const MyQuotes = () => {
                     <Package size={18} className="mr-3 text-purple-500" />
                     <span className="font-medium">{quote.items?.length || 0} Items</span>
                   </div>
-                  <div className="flex items-center">
-                    <DollarSign size={18} className="mr-3 text-green-500" />
-                    <span className="font-bold text-lg text-green-600">
-                      {calculateQuoteTotal(quote.items).toFixed(2)} DZD
-                    </span>
-                  </div>
+                  {(() => {
+                    const base = calculateQuoteTotal(quote.items);
+                    const pct = quote.tvaPercent ? parseFloat(quote.tvaPercent) : 0;
+                    const tva = (quote.tvaAmount !== undefined && quote.tvaAmount !== null) ? parseFloat(quote.tvaAmount) : (base * (pct / 100));
+                    const total = (quote.totalWithTax !== undefined && quote.totalWithTax !== null) ? parseFloat(quote.totalWithTax) : (base + tva);
+
+                    return (
+                      <div className="space-y-1">
+                        <div className="flex items-center">
+                          <DollarSign size={18} className="mr-3 text-green-500" />
+                          <span className="font-bold text-lg text-green-600">{total.toFixed(2)} DZD</span>
+                        </div>
+                        <div className="text-xs text-gray-500">{base.toFixed(2)} DZD • TVA {pct}% ({tva.toFixed(2)} DZD)</div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* View Button */}

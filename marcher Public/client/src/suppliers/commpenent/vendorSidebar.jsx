@@ -33,6 +33,12 @@ const VendorSidebar = () => {
       label: 'My Quotes', 
       path: '/supplier/quotes' 
     },
+    {
+      id: 'purchase-order',
+      icon: <FileText size={22} />,
+      label: 'Purchase Order',
+      path: '/supplier/bon-commande',
+    },
   ];
 
   // Fetch vendor count from backend
