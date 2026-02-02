@@ -126,6 +126,11 @@ exports.submitVendorQuote = async (req, res) => {
       };
     });
 
+    // TVA handling (optional)
+    const tvaPercent = parseFloat(req.body.tvaPercent) || 0;
+    const tvaAmount = (totalAmount * tvaPercent) / 100;
+    const totalWithTax = totalAmount + tvaAmount;
+
     // ✅ Generate vendor info from email (temporary solution)
     // In production, this would come from authentication
     const vendorEmail = req.body.vendorEmail || `vendor_${Date.now()}@temp.com`;
@@ -144,6 +149,9 @@ exports.submitVendorQuote = async (req, res) => {
       warrantyDuration: parseInt(warrantyDuration),
       items: processedItems,
       totalAmount,
+      tvaPercent,
+      tvaAmount,
+      totalWithTax,
       notes: req.body.notes || '',
       status: 'pending'
       // vendorId is optional and will be null if vendor is not authenticated
@@ -161,6 +169,9 @@ exports.submitVendorQuote = async (req, res) => {
         lotId: quote.lotId,
         lotName: quote.lotName,
         totalAmount: quote.totalAmount,
+        tvaPercent: quote.tvaPercent,
+        tvaAmount: quote.tvaAmount,
+        totalWithTax: quote.totalWithTax,
         status: quote.status,
         submittedAt: quote.submittedAt
       }
@@ -380,6 +391,11 @@ exports.updateFullQuote = async (req, res) => {
       };
     });
 
+    // TVA handling for updateFullQuote
+    const tvaPercent = parseFloat(req.body.tvaPercent) || 0;
+    const tvaAmount = (totalAmount * tvaPercent) / 100;
+    const totalWithTax = totalAmount + tvaAmount;
+
     // Update quote
     quote.vendorName = vendorName.trim();
     quote.vendorEmail = vendorEmail.trim();
@@ -388,6 +404,9 @@ exports.updateFullQuote = async (req, res) => {
     quote.warrantyDuration = parseInt(warrantyDuration);
     quote.items = processedItems;
     quote.totalAmount = totalAmount;
+    quote.tvaPercent = tvaPercent;
+    quote.tvaAmount = tvaAmount;
+    quote.totalWithTax = totalWithTax;
     quote.notes = notes ? notes.trim() : '';
 
     await quote.save();

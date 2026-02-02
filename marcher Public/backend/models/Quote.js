@@ -59,6 +59,20 @@ const quoteSchema = new mongoose.Schema({
     type: Number, 
     required: true 
   },
+  // Tax (TVA) percent and amount
+  tvaPercent: {
+    type: Number,
+    default: 0
+  },
+  tvaAmount: {
+    type: Number,
+    default: 0
+  },
+  // Total including tax
+  totalWithTax: {
+    type: Number,
+    default: 0
+  },
   
   // Status
   status: { 
