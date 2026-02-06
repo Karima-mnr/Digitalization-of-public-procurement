@@ -8,14 +8,14 @@ router.get('/projects', vendorController.getVendorProjects);
 // Get single project details
 router.get('/projects/:id', vendorController.getVendorProjectById);
 // Get single project details
-router.post("/quote", vendorController.submitVendorQuote);
+router.post("/quoteS", vendorController.submitVendorQuote);
 
 // Vendor quote management
-router.get("/quotes", vendorController.getVendorQuotes);
-router.get("/quotes/:quoteId", vendorController.getVendorQuoteDetail);
+router.get("/quotesS", vendorController.getVendorQuotes);
+router.get("/quotesS/:quoteId", vendorController.getVendorQuoteDetail);
 
 // ✅ Update vendor information only
-router.put("/quotes/:quoteId/vendor-info", vendorController.updateVendorInfo);
+router.put("/quotesS/:quoteId/vendor-info", vendorController.updateVendorInfo);
 
 // ✅ NEW: Update entire quote (all fields)
 router.put("/quotes/:quoteId", vendorController.updateFullQuote);

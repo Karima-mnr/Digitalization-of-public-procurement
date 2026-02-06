@@ -10,8 +10,8 @@ const User = require("../models/user");
 const router = express.Router();
 
 // Public routes
-router.post("/register", register);
-router.post("/login", login);
+router.post("/registerR", register);
+router.post("/logiIn", login);
 router.get("/me", me);
 
 // SIMPLE VENDOR ROUTES - NO AUTH NEEDED
@@ -31,7 +31,7 @@ router.get('/vendors', async (req, res) => {
 });
 
 // Toggle vendor status
-router.patch('/vendors/:id/toggle-status', async (req, res) => {
+router.patch('/vendorsS/:id/toggle-status', async (req, res) => {
   try {
     const vendor = await User.findById(req.params.id);
     if (!vendor) {
@@ -54,7 +54,7 @@ router.patch('/vendors/:id/toggle-status', async (req, res) => {
 });
 
 // Delete vendor
-router.delete('/vendors/:id', async (req, res) => {
+router.delete('/vendorsS/:id', async (req, res) => {
   try {
     const vendor = await User.findByIdAndDelete(req.params.id);
     if (!vendor) {

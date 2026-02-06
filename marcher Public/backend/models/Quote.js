@@ -104,4 +104,4 @@ quoteSchema.index({ projectId: 1, lotId: 1, vendorEmail: 1 });
 quoteSchema.index({ vendorId: 1, createdAt: -1 });
 quoteSchema.index({ status: 1 });
 
-module.exports = mongoose.model('Quote', quoteSchema);
+module.exports = mongoose.model('Quotes', quoteSchema);

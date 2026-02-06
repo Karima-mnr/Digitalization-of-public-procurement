@@ -2,16 +2,16 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
-    name: String,
-    phoneNumber: String,
+    namee: String,
+    phonneNumber: String,
     email: { type: String, unique: true },
-    password: String,
+    passwoord: String,
     name_commerceRegister: String,
 
     role: {
       type: String,
-      enum: ["admin", "vendor"],
-      default: "vendor"
+      enum: ["admine", "vendore"],
+      default: "vendore"
     },
 
     isDeleted: { type: Boolean, default: false }
@@ -19,4 +19,4 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("User", userSchema);
+module.exports = mongoose.model("Users", userSchema);

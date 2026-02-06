@@ -2,15 +2,15 @@ const mongoose = require("mongoose");
 
 const itemSchema = new mongoose.Schema(
   {
-    numLot: {
+    numLots: {
       type: Number,
       required: true
     },
-    designation: {
+    designationn: {
       type: String,
       required: true
     },
-    quantity: {
+    quantityy: {
       type: Number,
       required: true
     },
@@ -77,4 +77,4 @@ const projectSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Project", projectSchema);
+module.exports = mongoose.model("Projects", projectSchema);
