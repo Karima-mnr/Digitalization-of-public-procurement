@@ -73,7 +73,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
-  const [selectedUniversity, setSelectedUniversity] = useState('all');
+  // const [selectedUniversity, setSelectedUniversity] = useState('all');
   const chartRef1 = useRef(null);
   const chartRef2 = useRef(null);
   const chartRef3 = useRef(null);

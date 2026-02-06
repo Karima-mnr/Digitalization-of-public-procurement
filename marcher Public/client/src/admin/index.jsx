@@ -6,8 +6,10 @@ import ProjectsPage from './Projects/ProjectsPage.jsx';
 import ProjectDetailsPage from './Projects/ProjectDetailsPage.jsx';
 import OffersEnCoursPage from './Offers/en-cours/OffresEnCoursPage.jsx'; 
 import OffersTerminePage from './Offers/termine/index.jsx';
+import OffersOuverturePage from './Offers/ouverture/OffersOuverturePage.jsx';
 import MembreCommission from './membreCommission/index.jsx';
 import Fournisseurs from './fournisseurs/index.jsx';
+import Layout from './components/Layout.jsx';
 
 
 
@@ -37,23 +39,24 @@ console.log('Current path:', window.location.pathname);
 
 const AdminRoutes = () => {
   return (
-<Routes>
-  <Route index element={<Dashboard />} />
-  <Route path="annonce" element={<AnnoncePage />} />
-  <Route path="projects" element={<ProjectsPage />} />
-  <Route path="projects/:id" element={<ProjectDetailsPage />} />
-    <Route path="memberCommission" element={<MembreCommission />} />   
-    <Route path="fournisseurs" element={<Fournisseurs />} />
+ 
+      <Routes>
+        <Route index element={<Dashboard />} />
+        <Route path="annonce" element={<AnnoncePage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectDetailsPage />} />
+        <Route path="memberCommission" element={<MembreCommission />} />   
+        <Route path="fournisseurs" element={<Fournisseurs />} />
 
-  <Route path="Offers">
-    <Route index element={<Offers />} />
-    <Route path="en-cours" element={<OffersEnCoursPage />} />
-    <Route path="termine" element={<OffersTerminePage />} />
-  </Route>
+        <Route path="Offers">
+          <Route index element={<Offers />} />
+          <Route path="en-cours" element={<OffersEnCoursPage />} />
+          <Route path="ouverture" element={<OffersOuverturePage />} />
+          <Route path="termine" element={<OffersTerminePage />} />
+        </Route>
 
-  <Route path="*" element={<Dashboard />} />
-</Routes>
-
+        <Route path="*" element={<Dashboard />} />
+      </Routes>
     
   );
 };
