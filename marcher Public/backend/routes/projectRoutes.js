@@ -15,6 +15,10 @@ router.post("/:id/lots", controller.addLot);
 router.post("/:id/items", controller.addItemToLot);
 router.get('/active', controller.getActiveProjects); 
 router.get('/completed', controller.getCompletedProjects); 
+router.put("/:id/admin-info", controller.updateAdminInfo);
+router.put("/:id/technical-docs", controller.updateTechnicalDocs);
+
+
 router.put('/projects/:id/publish', async (req, res) => {
   try {
     const { dateDebut, dateFin, dateOuverture } = req.body;
@@ -23,6 +27,11 @@ router.put('/projects/:id/publish', async (req, res) => {
       return res.status(400).json({
         status: "error",
         message: "All dates are required for publishing"
+      });
+    }
+    if (!project.adminInfo?.isCompleted || !project.technicalDocs?.isCompleted) {
+      return res.status(400).json({
+        message: "Complete admin and technical parts first"
       });
     }
     

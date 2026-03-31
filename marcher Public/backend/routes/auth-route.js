@@ -10,8 +10,8 @@ const User = require("../models/user");
 const router = express.Router();
 
 // Public routes
-router.post("/registerR", register);
-router.post("/logiIn", login);
+router.post("/register", register);
+router.post("/login", login);
 router.get("/me", me);
 
 // SIMPLE VENDOR ROUTES - NO AUTH NEEDED

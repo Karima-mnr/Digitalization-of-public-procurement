@@ -6,11 +6,11 @@ const itemSchema = new mongoose.Schema(
       type: Number,
       required: true
     },
-    designationn: {
+    designation: {
       type: String,
       required: true
     },
-    quantityy: {
+    quantity: {
       type: Number,
       required: true
     },
@@ -61,6 +61,22 @@ const projectSchema = new mongoose.Schema(
       type: [lotSchema],
       default: []
     },
+    adminInfo: {
+      legalClauses: String,
+      procurementMethod: String,
+      paymentMethod: String,
+      performanceGuarantee: String,
+      delayPenalties: String,
+      isCompleted: { type: Boolean, default: false }
+    },
+    
+    technicalDocs: {
+      quantitativeBill: String,
+      descriptiveBill: String,
+      selectionCriteria: String,
+      duration: String,
+      isCompleted: { type: Boolean, default: false }
+    },
     publicationDate: {
       type: Date,
       default: null
@@ -77,4 +93,4 @@ const projectSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Projects", projectSchema);
+module.exports = mongoose.model("Project", projectSchema);

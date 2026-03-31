@@ -43,6 +43,50 @@ exports.createProject = async (req, res) => {
   }
 };
 
+
+exports.updateAdminInfo = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.id);
+
+    project.adminInfo = {
+      ...req.body,
+      isCompleted: true
+    };
+
+    await project.save();
+
+    res.json({
+      message: "Admin info updated",
+      project
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.updateTechnicalDocs = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.id);
+
+    project.technicalDocs = {
+      ...req.body,
+      isCompleted: true
+    };
+
+    await project.save();
+
+    res.json({
+      message: "Technical docs updated",
+      project
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+
 // GET all projects
 exports.getProjects = async (req, res) => {
   try {
