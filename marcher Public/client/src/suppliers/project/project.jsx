@@ -13,7 +13,10 @@ import {
   ChevronRight,
   Layers,
   Info,
-  Shield
+  Shield,
+  DollarSign,
+  Building2,
+  Timer
 } from 'lucide-react';
 
 // دالة لتحويل الأرقام إلى كلمات بالعربية
@@ -22,7 +25,7 @@ const numberToArabicWords = (num) => {
 
   const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
   const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
-  const hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثماانمائة', 'تسعمائة'];
+  const hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
   const teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
 
   const convertLessThanThousand = (n) => {
@@ -30,7 +33,6 @@ const numberToArabicWords = (num) => {
     
     let result = '';
     
-    // المئات
     const hundredsDigit = Math.floor(n / 100);
     if (hundredsDigit > 0) {
       result += hundreds[hundredsDigit];
@@ -38,7 +40,6 @@ const numberToArabicWords = (num) => {
       if (n > 0) result += ' و';
     }
     
-    // العشرات والآحاد
     if (n >= 10 && n < 20) {
       result += teens[n - 10];
     } else {
@@ -141,11 +142,9 @@ const numberToArabicWords = (num) => {
     return result;
   };
 
-  // تحويل الرقم الصحيح
   const integerPart = Math.floor(num);
   let words = convertBillions(integerPart);
   
-  // معالجة الكسور العشرية (السنتيمات)
   const decimalPart = Math.round((num - integerPart) * 100);
   if (decimalPart > 0) {
     words += ' دينار جزائري';
@@ -168,7 +167,7 @@ const Projects = () => {
   const [quoteItems, setQuoteItems] = useState([]);
   const [projectDeadline, setProjectDeadline] = useState('');
   const [warrantyDuration, setWarrantyDuration] = useState('');
-  const [tvaPercent, setTvaPercent] = useState(0);
+  const [tvaPercent, setTvaPercent] = useState(19); // Default TVA 19%
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -184,7 +183,6 @@ const Projects = () => {
       
       console.log('Response data:', response.data);
       
-      // Check if response.data is an array or has a data property
       let projects = [];
       if (Array.isArray(response.data)) {
         projects = response.data;
@@ -196,10 +194,20 @@ const Projects = () => {
       
       console.log('Projects before filter:', projects);
       
-      // Filter only consultations that are published
+      // Filter only consultations that are published and deadline not passed
+      const today = new Date();
       const consultations = projects.filter(p => {
         console.log(`Project: ${p.projectName}, Type: ${p.type}, Status: ${p.status}`);
-        return p.type === 'consultation' && p.status === 'published';
+        const isPublished = p.type === 'consultation' && p.status === 'published';
+        
+        // Check if deadline is still valid
+        let isDeadlineValid = true;
+        if (p.submissionDeadline) {
+          const deadline = new Date(p.submissionDeadline);
+          isDeadlineValid = deadline > today;
+        }
+        
+        return isPublished && isDeadlineValid;
       });
       
       console.log('Filtered consultations:', consultations);
@@ -207,7 +215,7 @@ const Projects = () => {
       setVendorProjects(consultations);
       
       if (consultations.length === 0) {
-        showMessage('No published consultation projects found', 'info');
+        showMessage('No active consultation projects available at this time', 'info');
       }
     } catch (err) {
       console.error('Error fetching projects:', err);
@@ -231,6 +239,18 @@ const Projects = () => {
       month: 'short', 
       day: 'numeric', 
       year: 'numeric' 
+    });
+  };
+
+  const formatDateTime = (dateTimeString) => {
+    if (!dateTimeString) return 'N/A';
+    const date = new Date(dateTimeString);
+    return date.toLocaleString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
     });
   };
 
@@ -259,7 +279,7 @@ const Projects = () => {
 
   const handleSubmitQuote = async () => {
     if (!projectDeadline) {
-      showMessage('Please enter project deadline date.', 'error');
+      showMessage('Please enter project completion date.', 'error');
       return;
     }
 
@@ -275,7 +295,6 @@ const Projects = () => {
 
     setLoading(true);
     try {
-      // get vendor info from localStorage or decode from JWT
       const token = localStorage.getItem('token');
       const getUserFromToken = () => {
         try {
@@ -304,12 +323,15 @@ const Projects = () => {
         numLot: i.numLot,
         designation: i.designation,
         quantity: i.quantity,
+        unit: i.unit,
         vendorPrice: parseFloat(i.vendorPrice),
         vendorDescription: i.vendorDescription,
         vendorMontant: parseFloat(i.vendorPrice) * i.quantity,
       }));
 
-      const totalAmount = itemsPayload.reduce((s, it) => s + (it.vendorMontant || 0), 0);
+      const totalHT = itemsPayload.reduce((s, it) => s + (it.vendorMontant || 0), 0);
+      const tvaAmount = totalHT * (parseFloat(tvaPercent) / 100);
+      const totalTTC = totalHT + tvaAmount;
 
       const data = {
         projectId: selectedProject._id,
@@ -318,14 +340,16 @@ const Projects = () => {
         vendorName: currentUser.name || localStorage.getItem('name') || '',
         vendorEmail: currentUser.email || localStorage.getItem('email') || '',
         vendorPhone: currentUser.phone || localStorage.getItem('phoneNumber') || '',
-        projectDeadline,
+        projectDeadline: new Date(projectDeadline).toISOString(),
         warrantyDuration: parseInt(warrantyDuration),
         tvaPercent: parseFloat(tvaPercent) || 0,
         items: itemsPayload,
-        totalAmount,
+        totalHT,
+        tvaAmount,
+        totalTTC,
       };
 
-      await api.post('/vendor/quote', data);
+      await api.post('/vendor/quotes', data);
       showMessage('Quote submitted successfully!', 'success');
 
       setTimeout(() => {
@@ -334,7 +358,7 @@ const Projects = () => {
         setQuoteItems([]);
         setProjectDeadline('');
         setWarrantyDuration('');
-        setTvaPercent(0);
+        setTvaPercent(19);
       }, 1500);
     } catch (err) {
       console.error('Error submitting quote:', err);
@@ -344,11 +368,19 @@ const Projects = () => {
     }
   };
 
-  const calculateTotal = () => {
+  const calculateTotalHT = () => {
     return quoteItems.reduce((sum, item) => {
       const price = parseFloat(item.vendorPrice) || 0;
       return sum + (price * item.quantity);
     }, 0);
+  };
+
+  const calculateTVA = () => {
+    return calculateTotalHT() * (parseFloat(tvaPercent) / 100);
+  };
+
+  const calculateTotalTTC = () => {
+    return calculateTotalHT() + calculateTVA();
   };
 
   const filteredProjects = vendorProjects
@@ -436,11 +468,15 @@ const Projects = () => {
                 <div className="space-y-2 text-sm text-gray-600">
                   <div className="flex items-center">
                     <Calendar size={16} className="mr-2 text-gray-400" />
-                    {formatDate(project.createdAt)}
+                    <span>Published: {formatDate(project.publicationDate)}</span>
                   </div>
                   <div className="flex items-center">
-                    <Package size={16} className="mr-2 text-gray-400" />
-                    {project.lots?.length || 0} Lots
+                    <Timer size={16} className="mr-2 text-orange-400" />
+                    <span>Deadline: {formatDateTime(project.submissionDeadline)}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <Building2 size={16} className="mr-2 text-gray-400" />
+                    <span>{project.technicalDocs?.lots?.length || 0} Lots</span>
                   </div>
                 </div>
               </div>
@@ -452,7 +488,7 @@ const Projects = () => {
               <Package size={48} className="mx-auto text-gray-300 mb-3" />
               <h3 className="text-lg font-semibold text-gray-600 mb-1">No Projects Found</h3>
               <p className="text-gray-500 text-sm">
-                {searchTerm ? 'Try adjusting your search' : 'No published consultation projects available'}
+                {searchTerm ? 'Try adjusting your search' : 'No active consultation projects available'}
               </p>
             </div>
           )}
@@ -470,8 +506,27 @@ const Projects = () => {
             Back to Projects
           </button>
 
+          {/* Project Info Banner */}
+          <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+            <h3 className="font-semibold text-gray-900 mb-2">{selectedProject.projectName}</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+              <div>
+                <span className="text-gray-500">Publication:</span>
+                <span className="ml-2 font-medium">{formatDate(selectedProject.publicationDate)}</span>
+              </div>
+              <div>
+                <span className="text-gray-500">Deadline:</span>
+                <span className="ml-2 font-medium text-orange-600">{formatDateTime(selectedProject.submissionDeadline)}</span>
+              </div>
+              <div>
+                <span className="text-gray-500">Opening:</span>
+                <span className="ml-2 font-medium">{formatDateTime(selectedProject.offersOpeningTime)}</span>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-4">
-            {selectedProject.lots.map((lot) => (
+            {selectedProject.technicalDocs?.lots?.map((lot) => (
               <div key={lot.lotId} className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
                 {/* Lot Header */}
                 <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-5 border-b border-gray-200">
@@ -479,19 +534,14 @@ const Projects = () => {
                     <div className="flex-1">
                       <div className="flex items-center space-x-3 mb-2">
                         <h3 className="text-xl font-bold text-gray-900">{lot.lotName}</h3>
-                        {lot.announced ? (
-                          <span className="flex items-center px-2.5 py-1 bg-green-100 text-green-700 rounded-md text-xs font-semibold">
-                            <CheckCircle size={14} className="mr-1" />
-                            Announced
-                          </span>
-                        ) : (
-                          <span className="flex items-center px-2.5 py-1 bg-amber-100 text-amber-700 rounded-md text-xs font-semibold">
-                            <Clock size={14} className="mr-1" />
-                            Pending
-                          </span>
-                        )}
+                        <span className="flex items-center px-2.5 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-semibold">
+                          <Layers size={14} className="mr-1" />
+                          Lot #{lot.lotId}
+                        </span>
                       </div>
-                      <p className="text-sm text-gray-600">Lot ID: {lot.lotId}</p>
+                      <p className="text-sm text-gray-600">
+                        {lot.items?.length || 0} items available
+                      </p>
                     </div>
                     <button
                       onClick={() => handleSelectLot(lot)}
@@ -505,17 +555,18 @@ const Projects = () => {
                 {/* Lot Items Table */}
                 <div className="p-5">
                   <div className="flex items-center mb-4">
-                    <Layers size={20} className="text-blue-600 mr-2" />
-                    <h4 className="font-semibold text-gray-900">Items ({lot.items.length})</h4>
+                    <Package size={20} className="text-blue-600 mr-2" />
+                    <h4 className="font-semibold text-gray-900">Items</h4>
                   </div>
                   
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-gray-200 bg-gray-50">
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Num</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Designation</th>
-                            <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Quantity</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Designation</th>
+                          <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Unit</th>
+                          <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Quantity</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -523,15 +574,16 @@ const Projects = () => {
                           <tr key={itemIndex} className="hover:bg-gray-50 transition-colors">
                             <td className="px-4 py-3">
                               <span className="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">
-                                {item.numLot}
+                                {itemIndex + 1}
                               </span>
                             </td>
                             <td className="px-4 py-3">
                               <p className="font-medium text-gray-900">{item.designation}</p>
-                              {item.description && (
-                                <p className="text-sm text-gray-500 mt-1">{item.description}</p>
+                              {item.descriptiveBill && (
+                                <p className="text-sm text-gray-500 mt-1">{item.descriptiveBill}</p>
                               )}
                             </td>
+                            <td className="px-4 py-3 text-center text-gray-700">{item.unit}</td>
                             <td className="px-4 py-3 text-center text-gray-700 font-medium">{item.quantity}</td>
                           </tr>
                         ))}
@@ -559,10 +611,10 @@ const Projects = () => {
           <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-5 flex items-center">
               <FileText size={20} className="mr-2 text-blue-600" />
-              Quote Details
+              Quote Submission - {selectedLot.lotName}
             </h3>
 
-            {/* Project Commitment Information - Vendor Input */}
+            {/* Project Commitment Information */}
             <div className="mb-6 p-5 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
               <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
                 <Info size={18} className="mr-2 text-blue-600" />
@@ -605,19 +657,22 @@ const Projects = () => {
                     How many months of warranty do you offer?
                   </p>
                 </div>
+                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                    <DollarSign size={16} className="mr-2 text-green-600" />
                     TVA (%)
                   </label>
                   <input
                     type="number"
                     min="0"
+                    max="100"
                     step="0.01"
                     value={tvaPercent}
                     onChange={(e) => setTvaPercent(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                   />
-                  <p className="text-xs text-gray-600 mt-1">Enter VAT percentage to apply to this quote.</p>
+                  <p className="text-xs text-gray-600 mt-1">VAT percentage to apply</p>
                 </div>
               </div>
 
@@ -640,10 +695,10 @@ const Projects = () => {
                     <div className="flex items-start justify-between">
                       <div>
                         <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded mb-2">
-                          #{item.numLot}
+                          Item #{index + 1}
                         </span>
                         <h4 className="font-semibold text-gray-900">{item.designation}</h4>
-                        <p className="text-sm text-gray-600 mt-1">Quantity: {item.quantity}</p>
+                        <p className="text-sm text-gray-600 mt-1">Quantity: {item.quantity} {item.unit}</p>
                       </div>
                     </div>
                   </div>
@@ -685,31 +740,32 @@ const Projects = () => {
               ))}
             </div>
 
-            {/* Total with Arabic Words */}
+            {/* Total Calculations */}
             <div className="space-y-3 mb-5">
-              {/* Total in Numbers */}
               <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-900">Total Quote Amount:</span>
-                  <span className="text-2xl font-bold text-blue-600">
-                    {calculateTotal().toFixed(2)} DZD
-                  </span>
+                <div className="flex items-center justify-between py-1">
+                  <span className="font-semibold text-gray-700">Total HT:</span>
+                  <span className="text-xl font-bold text-blue-600">{calculateTotalHT().toFixed(2)} DZD</span>
+                </div>
+                <div className="flex items-center justify-between py-1">
+                  <span className="font-semibold text-gray-700">TVA ({tvaPercent}%):</span>
+                  <span className="text-lg font-bold text-green-600">{calculateTVA().toFixed(2)} DZD</span>
+                </div>
+                <div className="flex items-center justify-between pt-2 mt-2 border-t border-blue-200">
+                  <span className="font-bold text-gray-900">Total TTC:</span>
+                  <span className="text-2xl font-bold text-blue-700">{calculateTotalTTC().toFixed(2)} DZD</span>
                 </div>
               </div>
 
               {/* Total in Arabic Words */}
-              {calculateTotal() > 0 && (
+              {calculateTotalTTC() > 0 && (
                 <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-200">
                   <div className="flex items-start">
-                    <div className="flex-shrink-0 mt-1">
-                      <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <div className="mr-3 flex-1">
+                    <CheckCircle className="w-5 h-5 text-green-600 mt-1 flex-shrink-0 mr-3" />
+                    <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900 mb-1">المبلغ الإجمالي بالحروف:</p>
                       <p className="text-base font-bold text-green-800 leading-relaxed" style={{ direction: 'rtl', textAlign: 'right' }}>
-                        {numberToArabicWords(calculateTotal())}
+                        {numberToArabicWords(calculateTotalTTC())}
                       </p>
                     </div>
                   </div>

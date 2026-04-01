@@ -5,10 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const AddItemModal = ({ isOpen, onClose, onSubmit, lotId }) => {
   const [formData, setFormData] = useState({
-    numLot: lotId,
     designation: '',
+    unit: '',
     quantity: 1,
-    price: 0
+    price: 0,
+    descriptiveBill: ''
   });
   
   const [montant, setMontant] = useState(0);
@@ -21,7 +22,9 @@ const AddItemModal = ({ isOpen, onClose, onSubmit, lotId }) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'designation' ? value : parseFloat(value) || 0
+      [name]: name === 'designation' || name === 'unit' || name === 'descriptiveBill'
+        ? value
+        : parseFloat(value) || 0
     }));
   };
   
@@ -98,7 +101,32 @@ const AddItemModal = ({ isOpen, onClose, onSubmit, lotId }) => {
                     autoFocus
                   />
                 </div>
-                
+                <div>
+                  <label>Unit *</label>
+                  <input
+                    type="text"
+                    name="unit"
+                    value={formData.unit}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    placeholder="e.g., Dell Laptop, Office Chair, Microscope"
+                    required
+                    autoFocus
+                  />
+                </div>
+
+                <div>
+                  <label>Description *</label>
+                  <textarea
+                    name="descriptiveBill"
+                    value={formData.descriptiveBill}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    placeholder="e.g., Dell Laptop, Office Chair, Microscope"
+                    required
+                    autoFocus
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
