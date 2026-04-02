@@ -8,7 +8,7 @@ const TechnicalRoutes = () => (
   <Routes>
     <Route index element={<TechnicalDashboard />} />
     <Route path="projects/:id" element={<TechnicalProjectDetails />} />
-    {/* Catch‑all داخل /technical */}
+    {/* Catch-all inside /technical */}
     <Route path="*" element={<Navigate to="/technical" replace />} />
   </Routes>
 );
