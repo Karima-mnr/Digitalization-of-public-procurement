@@ -28,4 +28,7 @@ router.delete("/:id/lots",    ctrl.deleteLot);
 router.put("/:id/admin-info",     ctrl.updateAdminInfo);
 router.put("/:id/technical-docs", ctrl.updateTechnicalDocs);
 
+router.post("/:id/select-vendors", ctrl.selectVendorsForProject);
+
+
 module.exports = router;

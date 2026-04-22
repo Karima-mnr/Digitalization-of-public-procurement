@@ -74,6 +74,18 @@ const projectSchema = new mongoose.Schema(
       isCompleted: { type: Boolean, default: false },
       completedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
     },
+    vendorSelection: {
+      vendorCount: { type: Number, default: 0 },
+      justification: { type: String, default: '' },
+      selectedVendors: [{
+        vendorId: { type: String},
+        vendorName: { type: String },
+        vendorEmail: { type: String },
+        vendorPhone: { type: String }, 
+        invitedAt: { type: Date, default: Date.now }
+      }],
+      isVendorSelectionComplete: { type: Boolean, default: false }
+    },
 
     // Technical Office Section
     technicalDocs: {

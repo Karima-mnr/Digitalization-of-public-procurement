@@ -23,5 +23,10 @@ router.put("/quotes/:quoteId", vendorController.updateFullQuote);
 // Admin routes to review quotes
 router.put("/quotes/:quoteId/status", vendorController.updateQuoteStatus);
 
+// router.get('/vendors', vendorController.getUniqueVendors);
+
+router.get('/vendors-from-quotes', vendorController.getVendorsFromQuotes);
+router.get('/vendors', vendorController.getVendorsFromQuotes); // Also add as /vendors
+
 
 module.exports = router;

@@ -375,7 +375,7 @@ const ProjectsPage = () => {
                   setEditingProject(null);
                   setShowAddModal(true);
                 }}
-                className="px-4 py-1.5 bg-blue-800 text-white text-sm font-bold rounded-3xl shadow-lg hover:bg-blue-700 transition-colors flex items-center"
+                className="px-4 py-1.5 bg-[#def9dc] text-[#455A44] border border-[#455A44] text-sm font-bold rounded-3xl shadow-lg hover:bg-[#cde7cb] transition-colors flex items-center"
               >
                 <Plus size={16} className="mr-1.5" />
                 New Project

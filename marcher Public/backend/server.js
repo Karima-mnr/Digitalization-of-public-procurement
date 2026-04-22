@@ -1,7 +1,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
 require("dotenv").config();
+const { generateCahierCharges } = require('./services/cahierChargesFiller');
 
 const projectRoutes = require("./routes/projectRoutes");
 const vendorRoutes = require("./routes/vendorRoutes");
@@ -12,8 +15,8 @@ const app = express();
 
 // ⭐ MIDDLEWARE - Correct order is important!
 app.use(cors());
-app.use(express.json({ limit: "10mb" })); // Only need this once
-app.use(express.urlencoded({ extended: true })); // For form data
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
 
 // ⭐ DATABASE CONNECTION
 mongoose
@@ -24,9 +27,32 @@ mongoose
 // ⭐ ROUTES
 app.use("/api/projects", projectRoutes);
 app.use("/api/vendor", vendorRoutes);
-app.use("/api/auth", authRoutes); // Changed from "/api" to "/api/auth" for clarity
+app.use("/api/auth", authRoutes);
 app.use("/api/members", memberRoutes);
 
+// ⭐ CAHIER DE CHARGES PDF GENERATION ENDPOINT (DYNAMIC)
+app.get('/api/cahier-charge/:projectId', async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const { lang = 'fr' } = req.query;
+    
+    const Project = require('./models/Project');
+    const project = await Project.findById(projectId);
+    
+    if (!project) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
+    
+    const pdfBuffer = await generateCahierCharges(project, lang);
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=Cahier_Charges_${project.projectName.replace(/\s/g, '_')}_${lang.toUpperCase()}.pdf`);
+    res.send(pdfBuffer);
+  } catch (error) {
+    console.error('PDF generation error:', error);
+    res.status(500).json({ error: 'Failed to generate PDF', details: error.message });
+  }
+});
 // ⭐ ROOT ROUTE
 app.get("/", (req, res) => {
   res.json({ 
@@ -36,7 +62,8 @@ app.get("/", (req, res) => {
       auth: "/api/auth",
       projects: "/api/projects",
       vendor: "/api/vendor",
-      members: "/api/members"
+      members: "/api/members",
+      cahierCharge: "/api/cahier-charge/:projectId?lang=fr|ar|en"
     }
   });
 });
@@ -65,35 +92,10 @@ app.listen(PORT, () => {
   ╔═══════════════════════════════════════╗
   ║   🚀 Server running on port ${PORT}     ║
   ║   📡 Environment: ${process.env.NODE_ENV || 'development'}        ║
+  ║   📄 PDF endpoint: /api/cahier-charge/:projectId ║
+  ║   🌐 Languages: fr, ar, en            ║
   ╚═══════════════════════════════════════╝
   `);
 });
 
 module.exports = app;
-
-/* 
-===================================================================
-CHANGES MADE:
-===================================================================
-
-1. ✅ Removed duplicate express.json() middleware
-2. ✅ Changed auth route from "/api" to "/api/auth"
-3. ✅ Added proper error handling
-4. ✅ Added 404 handler
-5. ✅ Added root route with API info
-6. ✅ Better console logging
-7. ✅ Added urlencoded middleware for form data
-
-===================================================================
-ENVIRONMENT VARIABLES NEEDED (.env):
-===================================================================
-
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://localhost:27017/procurement_db
-JWT_SECRET=your_secret_key_here
-JWT_EXPIRE=30d
-CORS_ORIGIN=http://localhost:3000
-
-===================================================================
-*/

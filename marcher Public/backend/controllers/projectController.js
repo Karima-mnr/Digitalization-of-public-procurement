@@ -1,4 +1,5 @@
 const Project = require("../models/Project");
+const { sendVendorInvitations } = require("../services/emailService");
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 const notFound = (res) =>
@@ -45,6 +46,50 @@ exports.createProject = async (req, res) => {
   } catch (err) {
     console.error("Error creating project:", err);
     res.status(400).json({ status: "fail", message: err.message });
+  }
+};
+
+exports.selectVendorsForProject = async (req, res) => {
+  try {
+    const { vendorCount, justification, selectedVendors } = req.body;
+    const projectId = req.params.id;
+
+    const project = await Project.findById(projectId);
+    if (!project) return notFound(res);
+
+    // Validation rules
+    if (vendorCount < 3) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Minimum 3 vendors required for consultation"
+      });
+    }
+
+    if (vendorCount <= 6 && (!justification || justification.trim() === '')) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Justification is required when selecting 3-6 vendors"
+      });
+    }
+
+    // Update project with vendor selection
+    project.vendorSelection = {
+      vendorCount,
+      justification: justification || '',
+      selectedVendors: selectedVendors || [],
+      isVendorSelectionComplete: true
+    };
+
+    await project.save();
+
+    res.json({
+      status: "success",
+      message: "Vendors selected successfully",
+      data: { project }
+    });
+  } catch (err) {
+    console.error("Error selecting vendors:", err);
+    res.status(500).json({ status: "fail", message: err.message });
   }
 };
 
@@ -398,14 +443,39 @@ exports.deleteLot = async (req, res) => {
 exports.publishProject = async (req, res) => {
   try {
     const { publicationDate, submissionDeadline, offersOpeningTime } = req.body;
+    const projectId = req.params.id;
 
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findById(projectId);
     if (!project) return notFound(res);
 
     if (project.type !== "consultation") {
       return res.status(400).json({
         status: "fail",
         message: "Only consultation projects can be published."
+      });
+    }
+
+    // Check if vendor selection is complete
+    if (!project.vendorSelection?.isVendorSelectionComplete) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Please select vendors before publishing"
+      });
+    }
+
+    // Vendor count validation
+    const vendorCount = project.vendorSelection.vendorCount;
+    if (vendorCount < 3) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Minimum 3 vendors required for publication"
+      });
+    }
+
+    if (vendorCount <= 6 && !project.vendorSelection.justification) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Justification required for 3-6 vendors"
       });
     }
 
@@ -416,26 +486,20 @@ exports.publishProject = async (req, res) => {
       });
     }
 
+    // Date validation
     if (!publicationDate || !submissionDeadline || !offersOpeningTime) {
       return res.status(400).json({
         status: "fail",
-        message:
-          "All dates are required: publicationDate, submissionDeadline, offersOpeningTime"
+        message: "All dates are required"
       });
     }
 
-    const pubDate     = new Date(publicationDate);
-    const deadline    = new Date(submissionDeadline);
+    const pubDate = new Date(publicationDate);
+    const deadline = new Date(submissionDeadline);
     const openingTime = new Date(offersOpeningTime);
-    const today       = new Date();
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if ([pubDate, deadline, openingTime].some((d) => isNaN(d.getTime()))) {
-      return res.status(400).json({
-        status: "fail",
-        message: "Invalid date format (use YYYY-MM-DD)"
-      });
-    }
     if (pubDate < today) {
       return res.status(400).json({
         status: "fail",
@@ -455,18 +519,36 @@ exports.publishProject = async (req, res) => {
       });
     }
 
-    project.publicationDate    = pubDate;
+    project.publicationDate = pubDate;
     project.submissionDeadline = deadline;
-    project.offersOpeningTime  = openingTime;
-    project.status             = "published";
+    project.offersOpeningTime = openingTime;
+    project.status = "published";
 
     await project.save();
+    
+    // ✅ SEND EMAILS (WILL NOT BLOCK PUBLISHING IF FAILS)
+    try {
+      const { sendVendorInvitations } = require('../services/emailService');
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const vendors = project.vendorSelection?.selectedVendors || [];
+      
+      if (vendors.length > 0) {
+        console.log(`📧 Sending emails to ${vendors.length} vendors...`);
+        await sendVendorInvitations(vendors, project, frontendUrl);
+        console.log('✅ Emails sent successfully');
+      }
+    } catch (emailError) {
+      console.error('❌ Email error (non-blocking):', emailError.message);
+      // Don't return error, just log it
+    }
+    
     res.json({
       status: "success",
       message: "Consultation published successfully",
       data: { project }
     });
   } catch (err) {
+    console.error('❌ Publish error:', err);
     res.status(500).json({ status: "fail", message: err.message });
   }
 };
@@ -490,5 +572,43 @@ exports.unpublishProject = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ status: "fail", message: err.message });
+  }
+};
+
+// ─── TEST EMAIL ENDPOINT (for development) ────────────────────────────────────
+exports.testEmail = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const testVendor = {
+      vendorName: "Test Vendor",
+      vendorEmail: email || "test@example.com"
+    };
+    const testProject = {
+      _id: "TEST123456",
+      projectName: "Test Project - Consultation",
+      type: "consultation",
+      publicationDate: new Date(),
+      submissionDeadline: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+      offersOpeningTime: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+      vendorSelection: {
+        vendorCount: 1,
+        justification: "Test justification"
+      }
+    };
+    
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const result = await sendVendorInvitations([testVendor], testProject, frontendUrl);
+    
+    res.json({ 
+      status: "success", 
+      message: "Test email sent",
+      result 
+    });
+  } catch (error) {
+    console.error('Test email error:', error);
+    res.status(500).json({ 
+      status: "fail", 
+      message: error.message 
+    });
   }
 };

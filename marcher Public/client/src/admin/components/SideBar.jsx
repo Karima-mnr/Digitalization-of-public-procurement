@@ -23,8 +23,8 @@ const SideBar = () => {
   const [isOpen, setIsOpen] = useState(true);
   const [expandedMenu, setExpandedMenu] = useState(null);
 
-  const sigmaLogo = "/assets/logoUHBC.jpg";
-  const fullLogo = "/assets/FullLogoUHBC.jpg";
+  const sigmaLogo = "/assets/militaireLogo.png";
+  const fullLogo = "/assets/militaireLogo.png";
 
   const toggleSubmenu = (menuId) => {
     setExpandedMenu(expandedMenu === menuId ? null : menuId);
